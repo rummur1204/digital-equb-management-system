@@ -25,4 +25,3 @@ export const groups = {
     payoutCommencementRule: 'Payout Commencement Rule',
     membershipMode: 'Membership Admission',
 };
-

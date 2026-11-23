@@ -41,7 +41,7 @@ export function NavMain({
                                 className={cn(
                                     'h-9 gap-2.5 rounded-lg transition-colors',
                                     active &&
-                                        'bg-emerald-500/10 font-medium text-emerald-700 hover:bg-emerald-500/15 hover:text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
+                                        'bg-brand-50 font-medium text-brand-700 hover:bg-brand-100 hover:text-brand-800 dark:bg-brand-500/15 dark:text-brand-300',
                                 )}
                             >
                                 <Link
@@ -59,7 +59,7 @@ export function NavMain({
                                             className={cn(
                                                 'size-4',
                                                 active &&
-                                                    'text-emerald-600 dark:text-emerald-400',
+                                                    'text-brand-600 dark:text-brand-400',
                                             )}
                                         />
                                     )}

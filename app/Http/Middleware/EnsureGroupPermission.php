@@ -4,7 +4,6 @@ namespace App\Http\Middleware;
 
 use App\Models\EqubGroup;
 use App\Models\User;
-use App\Support\PermissionCatalog;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -41,33 +40,11 @@ class EnsureGroupPermission
         }
 
         foreach ($permissions as $permission) {
-            if ($user->can($permission)) {
-                continue;
-            }
-
-            if (! $this->hasGroupPermission($user, $group, $permission)) {
+            if (! $user->hasGroupPermission($group, $permission)) {
                 abort(403, "You do not have permission '{$permission}' in this group.");
             }
         }
 
         return $next($request);
-    }
-
-    /**
-     * Whether the user's active staff role on the group grants the permission.
-     */
-    protected function hasGroupPermission(User $user, EqubGroup $group, string $permission): bool
-    {
-        $role = $group->staffUsers()
-            ->where('users.id', $user->id)
-            ->wherePivot('is_active', true)
-            ->limit(1)
-            ->value('role');
-
-        if (! $role) {
-            return false;
-        }
-
-        return in_array($permission, PermissionCatalog::ROLE_PERMISSIONS[$role] ?? [], true);
     }
 }

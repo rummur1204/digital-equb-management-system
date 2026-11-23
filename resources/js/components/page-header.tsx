@@ -31,7 +31,7 @@ export function PageHeader({
         >
             <div className="flex min-w-0 items-start gap-3">
                 {Icon && (
-                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-400">
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 ring-1 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
                         <Icon className="size-5" />
                     </div>
                 )}
@@ -46,7 +46,7 @@ export function PageHeader({
                         </Link>
                     )}
                     {eyebrow && (
-                        <p className="text-[11px] font-semibold tracking-wide text-emerald-700 uppercase dark:text-emerald-400">
+                        <p className="text-[11px] font-semibold tracking-wide text-brand-700 uppercase dark:text-brand-300">
                             {eyebrow}
                         </p>
                     )}

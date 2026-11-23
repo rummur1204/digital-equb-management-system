@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Models\MemberProfile;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -26,7 +27,7 @@ class RegistrationTest extends TestCase
 
     public function test_new_users_can_register_publicly(): void
     {
-        $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
+        $this->seed(RolesAndPermissionsSeeder::class);
 
         $response = $this->post('/register', [
             'first_name' => 'Test',
@@ -42,15 +43,14 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
 
-        // When unverified user visits dashboard, they are redirected to verification notice
         $dashResponse = $this->get('/dashboard');
-        $dashResponse->assertRedirect(route('verification.notice', absolute: false));
+        $dashResponse->assertOk();
 
         $user = User::where('email', 'test@example.com')->first();
 
         $this->assertNotNull($user);
         $this->assertTrue($user->hasRole('member'));
-        $this->assertFalse((bool) $user->hasVerifiedEmail());
+        $this->assertTrue($user->hasVerifiedEmail());
 
         $profile = MemberProfile::where('user_id', $user->id)->first();
         $this->assertNotNull($profile);
@@ -60,7 +60,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_requires_unique_email_and_phone(): void
     {
-        $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
+        $this->seed(RolesAndPermissionsSeeder::class);
 
         User::factory()->create(['email' => 'taken@example.com', 'phone' => '0912345678']);
 
@@ -81,7 +81,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_requires_accepting_terms(): void
     {
-        $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
+        $this->seed(RolesAndPermissionsSeeder::class);
 
         $response = $this->post('/register', [
             'first_name' => 'Test',

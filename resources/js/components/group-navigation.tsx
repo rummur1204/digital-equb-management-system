@@ -4,11 +4,9 @@ import {
     BookOpen,
     CircleDot,
     Coins,
-    LogOut,
     RotateCw,
     ShieldCheck,
     Shuffle,
-    Vote,
     type LucideIcon,
 } from 'lucide-react';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -67,12 +65,6 @@ export function GroupNavigation({ groupId, className }: GroupNavigationProps) {
             visible: can('payouts.view'),
         },
         {
-            href: `/groups/${groupId}/governance`,
-            label: t('nav.governance'),
-            icon: Vote,
-            visible: can('governance.view'),
-        },
-        {
             href: `/groups/${groupId}/finance`,
             label: t('nav.ledger'),
             icon: BookOpen,
@@ -83,12 +75,6 @@ export function GroupNavigation({ groupId, className }: GroupNavigationProps) {
             label: t('nav.penalties'),
             icon: AlertTriangle,
             visible: can('penalties.view'),
-        },
-        {
-            href: `/groups/${groupId}/withdrawals`,
-            label: t('nav.withdrawals'),
-            icon: LogOut,
-            visible: can('withdrawals.approve'),
         },
     ].filter((item) => item.visible);
 
@@ -114,7 +100,7 @@ export function GroupNavigation({ groupId, className }: GroupNavigationProps) {
                         className={cn(
                             'group inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors',
                             active
-                                ? 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300'
                                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                         )}
                     >
@@ -122,7 +108,7 @@ export function GroupNavigation({ groupId, className }: GroupNavigationProps) {
                             className={cn(
                                 'size-4 shrink-0',
                                 active
-                                    ? 'text-emerald-600 dark:text-emerald-400'
+                                    ? 'text-brand-600 dark:text-brand-400'
                                     : 'text-muted-foreground group-hover:text-foreground',
                             )}
                         />

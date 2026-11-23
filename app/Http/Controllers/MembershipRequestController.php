@@ -34,7 +34,7 @@ class MembershipRequestController extends Controller
     public function joinByCode(JoinByCodeRequest $request): RedirectResponse
     {
         $membershipRequest = $this->service->joinByCode(
-            $request->validated('code'),
+            $request->validated('invite_code'),
             $request->user(),
             $request->validated('notes'),
         );

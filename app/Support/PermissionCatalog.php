@@ -22,6 +22,8 @@ final class PermissionCatalog
             'users.create',
             'users.update',
             'users.deactivate',
+            'users.delete',
+            'users.restore',
             'users.unlock',
             'users.reset_password',
             'users.assign_roles',
@@ -113,16 +115,9 @@ final class PermissionCatalog
             'penalties.extend',
         ],
         'exits' => [
-            'withdrawals.request',
-            'withdrawals.approve',
             'refunds.process',
             'complaints.view',
             'complaints.manage',
-        ],
-        'governance' => [
-            'governance.view',
-            'governance.create',
-            'governance.vote',
         ],
         'communication' => [
             'notifications.view_own',
@@ -157,7 +152,7 @@ final class PermissionCatalog
     public const ROLE_PERMISSIONS = [
         'admin' => [
             'settings.view',
-            'users.view', 'users.create', 'users.update', 'users.deactivate', 'users.unlock', 'users.reset_password', 'users.assign_roles',
+            'users.view', 'users.create', 'users.update', 'users.deactivate', 'users.delete', 'users.restore', 'users.unlock', 'users.reset_password', 'users.assign_roles',
             'roles.view', 'audit.view',
             'members.view', 'members.create', 'members.update', 'members.deactivate', 'members.verify', 'members.view_sensitive',
             'groups.view', 'groups.create', 'groups.update', 'groups.assign_staff',
@@ -170,17 +165,16 @@ final class PermissionCatalog
             'payouts.view', 'payouts.schedule', 'payouts.request', 'payouts.approve',
             'ledger.view', 'adjustments.approve', 'reconciliations.view',
             'penalties.view', 'penalties.waive',
-            'withdrawals.approve', 'complaints.view', 'complaints.manage',
+            'complaints.view', 'complaints.manage',
             'notifications.view_own', 'notifications.manage', 'announcements.view', 'announcements.manage',
             'reports.view_financial', 'reports.export', 'dashboard.view',
         ],
         'organizer' => [
             'members.view', 'members.create', 'members.update', 'members.verify',
-            'groups.view', 'groups.create', 'groups.update',
+            'groups.view', 'groups.create', 'groups.update', 'groups.activate',
             'rules.view', 'rules.configure',
             'agreements.view', 'agreements.manage',
             'memberships.view', 'memberships.approve', 'memberships.reject', 'memberships.suspend',
-            'governance.view', 'governance.create',
             'deposits.view', 'deposits.generate',
             'contributions.view', 'contributions.generate',
             'payments.view', 'payouts.view', 'payouts.schedule', 'payouts.request',
@@ -192,7 +186,6 @@ final class PermissionCatalog
             'groups.view',
             'rules.view',
             'memberships.view',
-            'governance.view',
             'deposits.view', 'deposits.record', 'deposits.verify',
             'contributions.view', 'contributions.record', 'contributions.verify',
             'payments.view', 'payments.record', 'payments.verify', 'receipts.view', 'receipts.void',
@@ -204,7 +197,6 @@ final class PermissionCatalog
         ],
         'auditor' => [
             'members.view', 'groups.view', 'rules.view', 'agreements.view', 'memberships.view',
-            'governance.view',
             'deposits.view', 'contributions.view', 'payments.view', 'receipts.view',
             'payouts.view', 'ledger.view', 'reconciliations.view', 'penalties.view',
             'reports.view_financial', 'audit.view', 'dashboard.view',
@@ -213,9 +205,8 @@ final class PermissionCatalog
         'member' => [
             'members.view_own', 'memberships.request', 'memberships.view',
             'groups.view', 'groups.create',
-            'governance.view', 'governance.vote', 'governance.create',
             'payments.submit_own', 'receipts.view_own', 'payouts.view_own',
-            'withdrawals.request', 'notifications.view_own', 'announcements.view', 'dashboard.view',
+            'notifications.view_own', 'announcements.view', 'dashboard.view',
         ],
     ];
 

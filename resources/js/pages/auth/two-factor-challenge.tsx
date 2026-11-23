@@ -70,6 +70,10 @@ export default function TwoFactorChallenge() {
                                         placeholder="Enter recovery code"
                                         autoFocus={showRecoveryInput}
                                         required
+                                        className="h-11 text-center font-mono"
+                                        aria-invalid={Boolean(
+                                            errors.recovery_code,
+                                        )}
                                     />
                                     <InputError
                                         message={errors.recovery_code}
@@ -106,7 +110,7 @@ export default function TwoFactorChallenge() {
 
                             <Button
                                 type="submit"
-                                className="w-full"
+                                className="h-11 w-full"
                                 disabled={processing}
                             >
                                 Continue

@@ -1,8 +1,10 @@
-import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
+﻿import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
 import {
     CircleDot,
     Coins,
     Edit3,
+    Hash,
+    MapPin,
     RotateCw,
     ShieldCheck,
     Sparkles,
@@ -14,7 +16,6 @@ import type { FormEvent, ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
-import { GroupNavigation } from '@/components/group-navigation';
 import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -56,16 +57,11 @@ type SimpleMember = Pick<
 type Props = {
     group: EqubGroup;
     availableMembers: SimpleMember[];
-};
-
-const STATUS_LABEL: Record<string, string> = {
-    draft: 'Draft',
-    registration: 'Registration',
-    deposit_stage: 'Deposit Stage',
-    active: 'Active & Rotating',
-    completed: 'Completed',
-    suspended: 'Suspended',
-    cancelled: 'Cancelled',
+    myMembershipStatus?: 'active' | 'pending' | null;
+    groupPermissions?: string[];
+    canManage: boolean;
+    isAuthenticated: boolean;
+    canJoin: boolean;
 };
 
 function EnrollDialog({
@@ -128,12 +124,12 @@ function EnrollDialog({
                             required
                         >
                             <option value="">
-                                Choose member from central registry…
+                                Choose member from central registryâ€¦
                             </option>
                             {availableMembers.map((m) => (
                                 <option key={m.id} value={m.id}>
                                     {m.first_name} {m.middle_name} (
-                                    {m.member_number}) — {m.phone}
+                                    {m.member_number}) â€” {m.phone}
                                 </option>
                             ))}
                         </select>
@@ -152,14 +148,18 @@ function EnrollDialog({
                             onChange={(e) => setData('role', e.target.value)}
                             className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         >
-                            <option value="member">Regular member (አባል)</option>
+                            <option value="member">
+                                Regular member (áŠ á‰£áˆ)
+                            </option>
                             <option value="organizer">
-                                Equb organizer (ዳኛ)
+                                Equb organizer (á‹³áŠ›)
                             </option>
                             <option value="treasurer">
-                                Treasurer (ገንዘብ ያዥ)
+                                Treasurer (áŒˆáŠ•á‹˜á‰¥ á‹«á‹¥)
                             </option>
-                            <option value="auditor">Auditor (ተቆጣጣሪ)</option>
+                            <option value="auditor">
+                                Auditor (á‰°á‰†áŒ£áŒ£áˆª)
+                            </option>
                         </select>
                     </div>
 
@@ -212,10 +212,10 @@ function EnrollDialog({
                         <Button
                             type="submit"
                             size="sm"
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-brand-600 text-white hover:bg-brand-700"
                             disabled={processing}
                         >
-                            {processing ? 'Enrolling…' : 'Enroll in circle'}
+                            {processing ? 'Enrollingâ€¦' : 'Enroll in circle'}
                         </Button>
                     </div>
                 </form>
@@ -282,7 +282,7 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-base">
                         <Edit3 className="size-4 text-emerald-600" />
-                        Configure financial rules — {group.name}
+                        Configure financial rules â€” {group.name}
                     </DialogTitle>
                     <DialogDescription>
                         Financial rules are versioned. Saving creates version{' '}
@@ -333,12 +333,18 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                                 }
                                 className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                             >
-                                <option value="monthly">Monthly (በወር)</option>
-                                <option value="biweekly">
-                                    Bi-weekly (በሁለት ሳምንት)
+                                <option value="monthly">
+                                    Monthly (á‰ á‹ˆáˆ­)
                                 </option>
-                                <option value="weekly">Weekly (በሳምንት)</option>
-                                <option value="daily">Daily (በየቀኑ)</option>
+                                <option value="biweekly">
+                                    Bi-weekly (á‰ áˆáˆˆá‰µ áˆ³áˆáŠ•á‰µ)
+                                </option>
+                                <option value="weekly">
+                                    Weekly (á‰ áˆ³áˆáŠ•á‰µ)
+                                </option>
+                                <option value="daily">
+                                    Daily (á‰ á‹¨á‰€áŠ‘)
+                                </option>
                             </select>
                         </div>
                     </div>
@@ -402,7 +408,7 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                                     Predetermined fixed order
                                 </option>
                                 <option value="lottery">
-                                    Lottery draw (ዕጣ)
+                                    Lottery draw (á‹•áŒ£)
                                 </option>
                                 <option value="committee">
                                     Committee selection
@@ -442,10 +448,12 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                         <Button
                             type="submit"
                             size="sm"
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-brand-600 text-white hover:bg-brand-700"
                             disabled={processing}
                         >
-                            {processing ? 'Saving…' : 'Save new rules version'}
+                            {processing
+                                ? 'Savingâ€¦'
+                                : 'Save new rules version'}
                         </Button>
                     </div>
                 </form>
@@ -465,16 +473,127 @@ function RuleRow({ label, value }: { label: string; value: ReactNode }) {
     );
 }
 
-export default function ShowGroup({ group, availableMembers }: Props) {
+function JoinRequestsPanel({ group }: { group: EqubGroup }) {
+    const pendingRequests = (group.requests ?? []).filter(
+        (r) => r.status === 'pending',
+    );
+
+    if (pendingRequests.length === 0) {
+        return null;
+    }
+
+    return (
+        <Card className="rounded-2xl border border-emerald-500/30 shadow-xs">
+            <CardHeader className="flex flex-row items-start justify-between gap-3">
+                <div>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                        <UserPlus className="size-4 text-emerald-600" />
+                        Pending join requests
+                        <Badge className="bg-emerald-600 text-white">
+                            {pendingRequests.length}
+                        </Badge>
+                    </CardTitle>
+                    <CardDescription>
+                        People who asked to join this circle. Approving enrolls
+                        them as active members.
+                    </CardDescription>
+                </div>
+            </CardHeader>
+            <CardContent>
+                <ul className="space-y-2.5">
+                    {pendingRequests.map((r) => (
+                        <li
+                            key={r.id}
+                            className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/20 p-3 sm:flex-row sm:items-center sm:justify-between"
+                        >
+                            <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-foreground">
+                                    {r.member_profile?.full_name ??
+                                        r.member_profile?.first_name ??
+                                        `Request #${r.id}`}
+                                    <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                                        {r.member_profile?.member_number}
+                                    </span>
+                                </p>
+                                {r.notes && (
+                                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                        â€œ{r.notes}â€
+                                    </p>
+                                )}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-2">
+                                <Button
+                                    size="sm"
+                                    className="bg-brand-600 text-white hover:bg-brand-700"
+                                    onClick={() =>
+                                        router.post(
+                                            `/groups/${group.id}/requests/${r.id}/approve`,
+                                            {},
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                >
+                                    Approve
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="border-red-200 text-red-600 hover:bg-red-50"
+                                    onClick={() =>
+                                        router.post(
+                                            `/groups/${group.id}/requests/${r.id}/reject`,
+                                            {},
+                                            { preserveScroll: true },
+                                        )
+                                    }
+                                >
+                                    Reject
+                                </Button>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function ShowGroup({
+    group,
+    availableMembers,
+    myMembershipStatus,
+    groupPermissions = [],
+    canManage,
+    isAuthenticated,
+    canJoin,
+}: Props) {
     const { can } = usePermissions();
     const { t } = useTranslation();
+    // Global permission OR group-scoped staff permission for this group.
+    // Management controls are only rendered when the server also marked this
+    // visit as manageable, so public viewers never see staff-only actions.
+    const canGroup = (permission: string): boolean =>
+        canManage && (can(permission) || groupPermissions.includes(permission));
     const rule = group.active_rule;
     const memberships = group.memberships ?? [];
-    const activeCount =
-        group.active_memberships_count ?? memberships.length ?? 0;
+    const activeCount = group.active_memberships_count ?? 0;
+    const isFull = activeCount >= group.max_members;
     const pot = rule
         ? Number(rule.contribution_amount) * rule.expected_members
         : null;
+    const [joining, setJoining] = useState(false);
+
+    function requestToJoin() {
+        setJoining(true);
+        router.post(
+            `/groups/${group.id}/join`,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setJoining(false),
+            },
+        );
+    }
 
     const activateGroup = () => {
         router.post(`/groups/${group.id}/activate`);
@@ -512,7 +631,7 @@ export default function ShowGroup({ group, availableMembers }: Props) {
               [
                   'Late payment penalty',
                   rule.late_penalty_enabled
-                      ? `Enabled · ${rule.late_penalty_grace_days} day grace`
+                      ? `Enabled Â· ${rule.late_penalty_grace_days} day grace`
                       : 'Disabled',
               ],
           ]
@@ -520,35 +639,52 @@ export default function ShowGroup({ group, availableMembers }: Props) {
 
     setLayoutProps({
         breadcrumbs: [
-            { title: 'Equb Groups', href: '/groups' },
+            {
+                title: canManage ? t('nav.equbGroups') : t('explore.title'),
+                href: '/groups',
+            },
             { title: group.name, href: `/groups/${group.id}` },
         ],
     });
 
     return (
         <>
-            <Head title={`${group.name} — ${t('groups.circleDetail')}`} />
+            <Head title={`${group.name} â€” ${t('groups.circleDetail')}`} />
 
             <PageContainer>
                 <PageHeader
                     eyebrow={`${t('groups.groupCode')}: ${group.group_code}`}
                     title={group.name}
                     description={
-                        group.category
-                            ? `${t('groups.category')}: ${group.category}`
-                            : undefined
+                        group.description ||
+                        group.category ||
+                        group.location ? (
+                            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                {group.description && (
+                                    <span>{group.description}</span>
+                                )}
+                                {group.category && (
+                                    <span>
+                                        {t('groups.category')}: {group.category}
+                                    </span>
+                                )}
+                                {group.location && (
+                                    <span className="inline-flex items-center gap-1">
+                                        <MapPin className="size-3.5" />
+                                        {group.location}
+                                    </span>
+                                )}
+                            </span>
+                        ) : undefined
                     }
                     icon={CircleDot}
                     backHref="/groups"
-                    backLabel={t('nav.equbGroups')}
+                    backLabel={
+                        canManage ? t('nav.equbGroups') : t('explore.title')
+                    }
                     actions={
                         <>
-                            <StatusBadge
-                                status={group.status}
-                                label={
-                                    STATUS_LABEL[group.status] ?? group.status
-                                }
-                            />
+                            <StatusBadge status={group.status} showDot />
                             {rule && (
                                 <Badge
                                     variant="outline"
@@ -557,10 +693,11 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                     {t('groups.ruleVersion')} {rule.version}
                                 </Badge>
                             )}
-                            {can('rules.configure') && (
+
+                            {canGroup('rules.configure') && (
                                 <ConfigureRulesDialog group={group} />
                             )}
-                            {can('memberships.approve') &&
+                            {canGroup('memberships.approve') &&
                                 group.status !== 'completed' &&
                                 group.status !== 'cancelled' && (
                                     <EnrollDialog
@@ -568,7 +705,7 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                         availableMembers={availableMembers}
                                     />
                                 )}
-                            {can('groups.activate') &&
+                            {canGroup('groups.activate') &&
                                 group.status === 'draft' && (
                                     <ConfirmDialog
                                         title={t('groups.activateGroup')}
@@ -577,7 +714,7 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                         trigger={
                                             <Button
                                                 size="sm"
-                                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                                className="bg-brand-600 text-white hover:bg-brand-700"
                                             >
                                                 {t('groups.activateGroup')}
                                             </Button>
@@ -586,11 +723,74 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                         confirmLabel={t('common.confirm')}
                                     />
                                 )}
+
+                            {!canManage && !isAuthenticated && (
+                                <>
+                                    <Button asChild size="sm" variant="outline">
+                                        <Link href="/login">
+                                            Log in to join
+                                        </Link>
+                                    </Button>
+                                    <Button
+                                        asChild
+                                        size="sm"
+                                        className="bg-brand-600 text-white hover:bg-brand-700"
+                                    >
+                                        <Link href="/register">
+                                            Create account
+                                        </Link>
+                                    </Button>
+                                </>
+                            )}
+
+                            {!canManage && isAuthenticated && (
+                                <>
+                                    {myMembershipStatus === 'pending' && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            disabled
+                                            className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+                                        >
+                                            Join request pending
+                                        </Button>
+                                    )}
+                                    {myMembershipStatus === 'active' && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            disabled
+                                            className="border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+                                        >
+                                            You are a member
+                                        </Button>
+                                    )}
+                                    {!myMembershipStatus && (
+                                        <Button
+                                            size="sm"
+                                            onClick={requestToJoin}
+                                            disabled={joining || !canJoin}
+                                            className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 disabled:bg-muted disabled:text-muted-foreground"
+                                        >
+                                            <UserPlus className="size-4" />
+                                            {canJoin
+                                                ? joining
+                                                    ? 'Requesting…'
+                                                    : t('explore.joinGroup')
+                                                : isFull
+                                                  ? 'Group full'
+                                                  : 'Unavailable'}
+                                        </Button>
+                                    )}
+                                </>
+                            )}
                         </>
                     }
                 />
 
-                <GroupNavigation groupId={group.id} />
+                {canGroup('memberships.approve') && (
+                    <JoinRequestsPanel group={group} />
+                )}
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <SummaryCard
@@ -598,36 +798,38 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                         value={`${activeCount} / ${group.max_members}`}
                         hint={t('groups.maxMembers')}
                         icon={Users}
-                        tone="emerald"
+                        tone="brand"
                     />
                     <SummaryCard
                         label={t('groups.contributionAmount')}
-                        value={rule ? formatEtb(rule.contribution_amount) : '—'}
+                        value={
+                            rule ? formatEtb(rule.contribution_amount) : 'â€”'
+                        }
                         hint={
                             rule
                                 ? `${t('groups.contributionFrequency')}: ${rule.contribution_frequency}`
                                 : 'Pending rule'
                         }
                         icon={Coins}
-                        tone="blue"
+                        tone="neutral"
                     />
                     <SummaryCard
                         label={t('groups.depositRounds')}
-                        value={rule ? `${rule.initial_deposit_rounds}` : '—'}
+                        value={rule ? `${rule.initial_deposit_rounds}` : 'â€”'}
                         hint={
                             rule && rule.initial_deposit_rounds > 0
                                 ? `${formatEtb(rule.initial_deposit_amount)} per round`
                                 : 'No initial deposit'
                         }
                         icon={ShieldCheck}
-                        tone="emerald"
+                        tone="brand"
                     />
                     <SummaryCard
                         label={t('groups.rotationMethod')}
                         value={
                             rule?.rotation_method === 'predetermined'
                                 ? 'Fixed order'
-                                : (rule?.rotation_method ?? '—')
+                                : (rule?.rotation_method ?? 'â€”')
                         }
                         hint={
                             pot !== null
@@ -635,7 +837,7 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                 : t('groups.rotationMethod')
                         }
                         icon={RotateCw}
-                        tone="violet"
+                        tone="neutral"
                     />
                 </div>
 
@@ -648,9 +850,9 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                         {t('groups.activeRules')}
                                     </CardTitle>
                                     <CardDescription>
-                                        Version {rule.version} ·{' '}
-                                        {rule.configured_by?.name ??
-                                            'System administrator'}
+                                        Version {rule.version}
+                                        {canManage &&
+                                            ` · ${rule.configured_by?.name ?? 'System administrator'}`}
                                     </CardDescription>
                                 </div>
                                 {pot !== null && (
@@ -717,12 +919,23 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                 </div>
                             </div>
                             <div className="space-y-2.5 rounded-xl border border-border/60 bg-muted/20 p-3.5 text-xs">
+                                {canManage && group.invite_code && (
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-muted-foreground">
+                                            Invite Code
+                                        </span>
+                                        <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-foreground">
+                                            <Hash className="size-3 text-emerald-600" />
+                                            {group.invite_code}
+                                        </span>
+                                    </div>
+                                )}
                                 <div className="flex justify-between">
                                     <span className="text-muted-foreground">
                                         Cycle Pot Size
                                     </span>
                                     <span className="font-mono font-semibold text-foreground">
-                                        {pot !== null ? formatEtb(pot) : '—'}
+                                        {pot !== null ? formatEtb(pot) : 'â€”'}
                                     </span>
                                 </div>
                                 <div className="flex justify-between">
@@ -730,7 +943,7 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                         Payout Schedule
                                     </span>
                                     <span className="font-medium text-foreground capitalize">
-                                        {rule?.contribution_frequency ?? '—'}
+                                        {rule?.contribution_frequency ?? 'â€”'}
                                     </span>
                                 </div>
                                 <div className="flex justify-between">
@@ -738,7 +951,7 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                                         Rotation Method
                                     </span>
                                     <span className="font-medium text-foreground capitalize">
-                                        {rule?.rotation_method ?? '—'}
+                                        {rule?.rotation_method ?? 'â€”'}
                                     </span>
                                 </div>
                             </div>
@@ -746,139 +959,125 @@ export default function ShowGroup({ group, availableMembers }: Props) {
                     </Card>
                 </div>
 
-                <Card className="rounded-2xl border border-border/70 shadow-xs">
-                    <CardHeader className="flex flex-row items-start justify-between gap-3">
-                        <div>
-                            <CardTitle className="text-base">
-                                Enrolled members &amp; payout rotation
-                            </CardTitle>
-                            <CardDescription>
-                                {activeCount} active members of{' '}
-                                {group.max_members} maximum capacity
-                            </CardDescription>
-                        </div>
-                        {can('memberships.approve') && (
-                            <EnrollDialog
-                                group={group}
-                                availableMembers={availableMembers}
-                            />
-                        )}
-                    </CardHeader>
-                    <CardContent>
-                        <DataTable
-                            rows={memberships}
-                            getRowKey={(m: EqubMembership) => m.id}
-                            empty={
-                                <EmptyState
-                                    title="No members enrolled"
-                                    description="Enroll registered members to begin this Equb circle."
-                                    action={
-                                        can('memberships.approve') ? (
-                                            <EnrollDialog
-                                                group={group}
-                                                availableMembers={
-                                                    availableMembers
+                {canManage && (
+                    <Card className="rounded-2xl border border-border/70 shadow-xs">
+                        <CardHeader className="flex flex-row items-start justify-between gap-3">
+                            <div>
+                                <CardTitle className="text-base">
+                                    Enrolled members &amp; payout rotation
+                                </CardTitle>
+                                <CardDescription>
+                                    {activeCount} active members of{' '}
+                                    {group.max_members} maximum capacity
+                                </CardDescription>
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            <DataTable
+                                rows={memberships}
+                                getRowKey={(m: EqubMembership) => m.id}
+                                empty={
+                                    <EmptyState
+                                        title="No members enrolled"
+                                        description="Use Enroll Member above to add registered members to this Equb circle."
+                                    />
+                                }
+                                columns={[
+                                    {
+                                        key: 'name',
+                                        header: 'Member',
+                                        mobileLabel: 'Member',
+                                        render: (m) => (
+                                            <div>
+                                                <div className="text-sm font-semibold">
+                                                    {m.member_profile
+                                                        ?.full_name ?? 'â€”'}
+                                                </div>
+                                                <div className="font-mono text-xs text-muted-foreground">
+                                                    {m.membership_number} Â·{' '}
+                                                    {m.member_profile?.phone}
+                                                </div>
+                                            </div>
+                                        ),
+                                    },
+                                    {
+                                        key: 'role',
+                                        header: 'Role',
+                                        mobileLabel: 'Role',
+                                        render: (m) => (
+                                            <Badge
+                                                variant={
+                                                    m.role === 'organizer'
+                                                        ? 'default'
+                                                        : 'secondary'
                                                 }
-                                            />
-                                        ) : undefined
-                                    }
-                                />
-                            }
-                            columns={[
-                                {
-                                    key: 'name',
-                                    header: 'Member',
-                                    mobileLabel: 'Member',
-                                    render: (m) => (
-                                        <div>
-                                            <div className="text-sm font-semibold">
-                                                {m.member_profile?.full_name ??
-                                                    '—'}
-                                            </div>
-                                            <div className="font-mono text-xs text-muted-foreground">
-                                                {m.membership_number} ·{' '}
-                                                {m.member_profile?.phone}
-                                            </div>
-                                        </div>
-                                    ),
-                                },
-                                {
-                                    key: 'role',
-                                    header: 'Role',
-                                    mobileLabel: 'Role',
-                                    render: (m) => (
-                                        <Badge
-                                            variant={
-                                                m.role === 'organizer'
-                                                    ? 'default'
-                                                    : 'secondary'
-                                            }
-                                            className="text-xs capitalize"
-                                        >
-                                            {m.role}
-                                        </Badge>
-                                    ),
-                                },
-                                {
-                                    key: 'order',
-                                    header: 'Payout order',
-                                    mobileLabel: 'Payout order',
-                                    render: (m) => (
-                                        <span className="font-mono text-sm font-semibold">
-                                            {m.payout_order_number
-                                                ? `#${m.payout_order_number}`
-                                                : m.role === 'organizer'
-                                                  ? 'Organizer'
-                                                  : '—'}
-                                        </span>
-                                    ),
-                                },
-                                {
-                                    key: 'status',
-                                    header: 'Enrollment',
-                                    mobileLabel: 'Enrollment',
-                                    render: (m) => (
-                                        <StatusBadge status={m.status} />
-                                    ),
-                                },
-                                {
-                                    key: 'joined',
-                                    header: 'Joined',
-                                    mobileLabel: 'Joined',
-                                    hideOnMobile: true,
-                                    render: (m) => (
-                                        <span className="text-xs text-muted-foreground">
-                                            {new Date(
-                                                m.joined_at,
-                                            ).toLocaleDateString()}
-                                        </span>
-                                    ),
-                                },
-                                {
-                                    key: 'actions',
-                                    header: '',
-                                    className: 'text-right',
-                                    cellClassName: 'text-right',
-                                    render: (m) =>
-                                        m.member_profile &&
-                                        can('members.view') ? (
-                                            <Button
-                                                asChild
-                                                size="sm"
-                                                variant="ghost"
+                                                className="text-xs capitalize"
                                             >
-                                                <Link
-                                                    href={`/members/${m.member_profile_id}`}
+                                                {m.role}
+                                            </Badge>
+                                        ),
+                                    },
+                                    {
+                                        key: 'order',
+                                        header: 'Payout order',
+                                        mobileLabel: 'Payout order',
+                                        render: (m) => (
+                                            <span className="font-mono text-sm font-semibold">
+                                                {m.payout_order_number
+                                                    ? `#${m.payout_order_number}`
+                                                    : m.role === 'organizer'
+                                                      ? 'Organizer'
+                                                      : 'â€”'}
+                                            </span>
+                                        ),
+                                    },
+                                    {
+                                        key: 'status',
+                                        header: 'Enrollment',
+                                        mobileLabel: 'Enrollment',
+                                        render: (m) => (
+                                            <StatusBadge status={m.status} />
+                                        ),
+                                    },
+                                    {
+                                        key: 'joined',
+                                        header: 'Joined',
+                                        mobileLabel: 'Joined',
+                                        hideOnMobile: true,
+                                        render: (m) => (
+                                            <span className="text-xs text-muted-foreground">
+                                                {new Date(
+                                                    m.joined_at,
+                                                ).toLocaleDateString()}
+                                            </span>
+                                        ),
+                                    },
+                                    {
+                                        key: 'actions',
+                                        header: '',
+                                        className: 'text-right',
+                                        cellClassName: 'text-right',
+                                        render: (m) =>
+                                            m.member_profile &&
+                                            canGroup('members.view') ? (
+                                                <Button
+                                                    asChild
+                                                    size="sm"
+                                                    variant="ghost"
                                                 >
-                                                    Profile
-                                                </Link>
-                                            </Button>
-                                        ) : null,
-                                },
-                            ]}
-                        />
-                    </CardContent>
-                </Card>
+                                                    <Link
+                                                        href={`/members/${m.member_profile_id}`}
+                                                    >
+                                                        Profile
+                                                    </Link>
+                                                </Button>
+                                            ) : null,
+                                    },
+                                ]}
+                            />
+                        </CardContent>
+                    </Card>
+                )}
             </PageContainer>
         </>
     );

@@ -12,6 +12,10 @@ class GroupDecisionVote extends Model
 
     protected $guarded = ['id'];
 
+    // Immutable vote records: creation time is stored in `voted_at`; there is
+    // no updated_at column and votes are never edited.
+    public $timestamps = false;
+
     protected function casts(): array
     {
         return [

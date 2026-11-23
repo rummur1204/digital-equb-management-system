@@ -167,7 +167,7 @@ export function RecordDepositPaymentModal({
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-brand-600 text-white hover:bg-brand-700"
                         >
                             <CheckCircle2 className="mr-1.5 h-4 w-4" />
                             {processing ? 'Submitting...' : 'Record Payment'}

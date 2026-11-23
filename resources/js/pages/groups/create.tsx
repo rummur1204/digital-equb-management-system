@@ -1,6 +1,7 @@
 import { Head, Link, setLayoutProps, useForm } from '@inertiajs/react';
-import { ChevronLeft } from 'lucide-react';
+import { CircleDot } from 'lucide-react';
 import { PageContainer } from '@/components/page-container';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -16,10 +17,13 @@ type GroupFormData = {
     name: string;
     description: string;
     category: string;
+    location: string;
+    visibility: string;
     max_members: string;
     contribution_amount: string;
     contribution_frequency: string;
     expected_members: string;
+    membership_mode: string;
     initial_deposit_rounds: string;
     initial_deposit_amount: string;
     initial_deposit_treatment: string;
@@ -38,10 +42,13 @@ export default function CreateGroup() {
         name: '',
         description: '',
         category: 'General',
+        location: '',
+        visibility: 'public',
         max_members: '20',
         contribution_amount: '',
         contribution_frequency: 'monthly',
         expected_members: '20',
+        membership_mode: 'approval_required',
         // Confirmed: initial deposits are accumulated and retained by the group.
         initial_deposit_rounds: '0',
         initial_deposit_amount: '0',
@@ -78,23 +85,14 @@ export default function CreateGroup() {
             <Head title="New Equb Group" />
 
             <PageContainer>
-                <div className="flex items-center gap-3">
-                    <Button asChild variant="outline" size="sm">
-                        <Link href="/groups">
-                            <ChevronLeft />
-                            Back
-                        </Link>
-                    </Button>
-                    <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Create New Equb Group
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Configure the group's rules. Financial policies can
-                            be updated until the group is activated.
-                        </p>
-                    </div>
-                </div>
+                <PageHeader
+                    eyebrow="Equb Groups"
+                    title="Create New Equb Group"
+                    description="Configure the group's rules. Financial policies can be updated until the group is activated."
+                    icon={CircleDot}
+                    backHref="/groups"
+                    backLabel="Equb Groups"
+                />
 
                 <form onSubmit={submit} className="grid gap-6 lg:grid-cols-3">
                     {/* Group Info */}
@@ -131,6 +129,78 @@ export default function CreateGroup() {
                                     }
                                     placeholder="e.g. Family, Workplace, Community"
                                 />
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="location">Location</Label>
+                                <Input
+                                    id="location"
+                                    value={data.location}
+                                    onChange={(e) =>
+                                        setData('location', e.target.value)
+                                    }
+                                    placeholder="e.g. Addis Ababa, Bole"
+                                />
+                                {errors.location && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.location}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="visibility">Visibility *</Label>
+                                <select
+                                    id="visibility"
+                                    value={data.visibility}
+                                    onChange={(e) =>
+                                        setData('visibility', e.target.value)
+                                    }
+                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                >
+                                    <option value="public">
+                                        Public — listed on Discover Groups
+                                    </option>
+                                    <option value="private">
+                                        Private — joinable by invite code only
+                                    </option>
+                                    <option value="invite_only">
+                                        Invite Only — hidden, invite code only
+                                    </option>
+                                </select>
+                                {errors.visibility && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.visibility}
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="membership_mode">
+                                    Membership Admission
+                                </Label>
+                                <select
+                                    id="membership_mode"
+                                    value={data.membership_mode}
+                                    onChange={(e) =>
+                                        setData(
+                                            'membership_mode',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                >
+                                    <option value="approval_required">
+                                        Organizer approval required
+                                    </option>
+                                    <option value="auto_admit">
+                                        Automatic admission
+                                    </option>
+                                </select>
+                                <p className="text-xs text-muted-foreground">
+                                    A unique invite code is generated
+                                    automatically for private sharing.
+                                </p>
                             </div>
 
                             <div className="space-y-1.5">

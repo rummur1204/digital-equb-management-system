@@ -5,20 +5,35 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import GroupWorkspaceLayout from '@/layouts/group-workspace-layout';
+import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
-    layout: (name) => {
+    layout: (name, page) => {
+        const isGuest = !(page.props as { auth?: { user?: unknown } }).auth
+            ?.user;
+
         switch (true) {
             case name === 'welcome':
-                return null;
+                return PublicLayout;
+            // The groups catalogue and public detail pages are shared by
+            // guests and signed-in members. Guests get the public chrome;
+            // members keep the application shell and group workspace tabs.
+            case name === 'groups/index' && isGuest:
+            case name === 'groups/show' && isGuest:
+                return PublicLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
+            case name.startsWith('groups/') &&
+                name !== 'groups/index' &&
+                name !== 'groups/create':
+                return [AppLayout, GroupWorkspaceLayout];
             default:
                 return AppLayout;
         }
@@ -33,7 +48,7 @@ void createInertiaApp({
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#0F766E',
     },
 });
 

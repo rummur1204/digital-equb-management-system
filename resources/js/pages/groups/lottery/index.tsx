@@ -1,4 +1,4 @@
-import { Head, Link, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import {
     CheckCircle2,
     Clock,
@@ -9,7 +9,6 @@ import {
     Shuffle,
     Users,
 } from 'lucide-react';
-import { GroupNavigation } from '@/components/group-navigation';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { SummaryCard } from '@/components/summary-card';
@@ -57,11 +56,9 @@ export default function LotteryIndex({
 
     return (
         <>
-            <Head title={`${t('lottery.title')} — ${group.name}`} />
+            <Head title={`${t('lottery.title')} â€” ${group.name}`} />
 
             <PageContainer>
-                <GroupNavigation groupId={group.id} />
-
                 <PageHeader
                     title={t('lottery.title')}
                     description={t('lottery.subtitle')}
@@ -69,7 +66,7 @@ export default function LotteryIndex({
                         canCommence && can('payouts.schedule') ? (
                             <Link href={`/groups/${group.id}/lottery/prepare`}>
                                 <Button
-                                    className="bg-purple-600 text-white hover:bg-purple-700"
+                                    className="bg-brand-600 text-white hover:bg-brand-700"
                                     size="sm"
                                 >
                                     <Shuffle className="mr-1.5 h-4 w-4" />
@@ -132,7 +129,7 @@ export default function LotteryIndex({
                             <Link href={`/groups/${group.id}/lottery/prepare`}>
                                 <Button
                                     size="sm"
-                                    className="bg-purple-600 text-white hover:bg-purple-700"
+                                    className="bg-brand-600 text-white hover:bg-brand-700"
                                 >
                                     <Shuffle className="mr-1.5 h-3.5 w-3.5" />
                                     {t('lottery.newDraw')}
@@ -189,14 +186,14 @@ export default function LotteryIndex({
                                             >
                                                 <td className="px-4 py-3 font-mono font-bold">
                                                     <span className="inline-flex items-center gap-1">
-                                                        <Hash className="h-3.5 w-3.5 text-purple-500" />
+                                                        <Hash className="h-3.5 w-3.5 text-brand-500" />
                                                         {draw.payout_sequence}
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-3 font-medium">
                                                     {draw.winning_membership
                                                         ?.member_profile
-                                                        ?.full_name ?? '—'}
+                                                        ?.full_name ?? 'â€”'}
                                                     <div className="font-mono text-xs text-muted-foreground">
                                                         {
                                                             draw
@@ -219,7 +216,7 @@ export default function LotteryIndex({
                                                         ? new Date(
                                                               draw.conducted_at,
                                                           ).toLocaleString()
-                                                        : '—'}
+                                                        : 'â€”'}
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     {draw.status ===

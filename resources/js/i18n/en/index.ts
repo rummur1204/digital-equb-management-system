@@ -8,11 +8,9 @@ import { payouts } from './payouts';
 import { lottery } from './lottery';
 import { finance } from './finance';
 import { penalties } from './penalties';
-import { withdrawals } from './withdrawals';
 import { members } from './members';
 import { auth } from './auth';
 import { explore } from './explore';
-import { governance } from './governance';
 
 export const en = {
     common,
@@ -25,9 +23,7 @@ export const en = {
     lottery,
     finance,
     penalties,
-    withdrawals,
     members,
     auth,
     explore,
-    governance,
 };

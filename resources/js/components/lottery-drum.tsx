@@ -385,12 +385,12 @@ export function LotteryDrum({
                     className={cn(
                         'relative h-72 w-72 rounded-full border-4 shadow-2xl',
                         phase === 'spinning'
-                            ? 'border-purple-500 shadow-purple-500/50'
+                            ? 'border-brand-500 shadow-brand-500/50'
                             : isWinnerPhase
                               ? 'border-emerald-500 shadow-emerald-500/50'
                               : phase === 'error'
                                 ? 'border-red-400 shadow-red-400/50'
-                                : 'border-purple-300 shadow-purple-300/30',
+                                : 'border-brand-300 shadow-brand-300/30',
                     )}
                     style={{
                         transform:
@@ -522,7 +522,7 @@ export function LotteryDrum({
                 {/* Glow ring */}
                 {phase === 'spinning' && (
                     <div
-                        className="absolute inset-0 animate-ping rounded-full border-2 border-purple-400 opacity-40"
+                        className="absolute inset-0 animate-ping rounded-full border-2 border-brand-400 opacity-40"
                         style={{ animationDuration: '1s' }}
                     />
                 )}
@@ -533,7 +533,7 @@ export function LotteryDrum({
                         className="pointer-events-none absolute inset-0 rounded-full"
                         style={{
                             background:
-                                'radial-gradient(circle, transparent 40%, rgba(16,185,129,0.2) 70%, transparent 100%)',
+                                'radial-gradient(circle, transparent 40%, rgba(13,148,136,0.2) 70%, transparent 100%)',
                             animation: 'ray-expand 1.5s ease-out forwards',
                         }}
                     />
@@ -579,7 +579,7 @@ export function LotteryDrum({
                     <a href={`/groups/${groupId}/lottery`}>
                         <Button
                             size="sm"
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-brand-600 text-white hover:bg-brand-700"
                         >
                             Draw History
                         </Button>
@@ -624,7 +624,7 @@ export function LotteryDrum({
                     onClick={handleStart}
                     disabled={disabled || effectivePool.length === 0}
                     size="lg"
-                    className="bg-purple-600 px-8 py-6 text-lg text-white shadow-lg hover:bg-purple-700"
+                    className="bg-brand-600 px-8 py-6 text-lg text-white shadow-lg hover:bg-brand-700"
                 >
                     <Shuffle className="mr-2 h-5 w-5" />
                     Start Lottery Draw

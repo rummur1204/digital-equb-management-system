@@ -47,7 +47,13 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->whereNull('deleted_at'),
+            ],
             'phone' => ['nullable', 'string', 'max:32'],
             'roles' => ['required', 'array', 'min:1'],
             'roles.*' => ['string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
@@ -61,6 +67,7 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'roles.required' => 'Select at least one role for the account.',
+            'email.unique' => 'This email belongs to an active account. Archived emails can be reused.',
         ];
     }
 }

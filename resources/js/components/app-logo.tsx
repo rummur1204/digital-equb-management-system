@@ -17,7 +17,7 @@ export default function AppLogo() {
         <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-white p-0.5 shadow-xs dark:bg-card">
                 {failed ? (
-                    <span className="text-xs font-bold text-emerald-600">
+                    <span className="text-xs font-bold text-brand-600">
                         {initial}
                     </span>
                 ) : (

@@ -95,7 +95,6 @@ class EqubGroupService
                 'late_penalty_fixed_amount' => $data['late_penalty_fixed_amount'] ?? 0.00,
                 'late_penalty_daily_rate' => $data['late_penalty_daily_rate'] ?? 0.00,
                 'late_penalty_grace_days' => $data['late_penalty_grace_days'] ?? 3,
-                'withdrawal_refund_treatment' => $data['withdrawal_refund_treatment'] ?? 'deferred_cycle_end',
                 'terms_and_conditions' => $data['terms_and_conditions'] ?? null,
                 'is_active' => true,
                 'version' => $version,

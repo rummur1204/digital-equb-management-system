@@ -123,4 +123,17 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Vite Dev Server URL
+    |--------------------------------------------------------------------------
+    |
+    | Used by the security headers middleware to allow the Vite HMR origin
+    | in the local development Content-Security-Policy. Set this when the
+    | dev server runs on a non-default port (for example 5174).
+    |
+    */
+
+    'vite_dev_server_url' => env('APP_VITE_DEV_SERVER_URL'),
+
 ];

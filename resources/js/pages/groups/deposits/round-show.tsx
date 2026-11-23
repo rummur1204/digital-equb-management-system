@@ -1,4 +1,4 @@
-import { Head, router, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, router, setLayoutProps } from '@inertiajs/react';
 import {
     Award,
     CheckCircle2,
@@ -12,7 +12,6 @@ import {
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
-import { GroupNavigation } from '@/components/group-navigation';
 import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -98,8 +97,8 @@ function RecordDepositDialog({
                         Record initial deposit
                     </DialogTitle>
                     <DialogDescription>
-                        {obligation.member_profile?.full_name} · {round.label} ·
-                        Due {formatEtb(obligation.amount_due)}
+                        {obligation.member_profile?.full_name} Â· {round.label}{' '}
+                        Â· Due {formatEtb(obligation.amount_due)}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-3">
@@ -136,7 +135,7 @@ function RecordDepositDialog({
                         </Label>
                         <Input
                             id="d-ref"
-                            placeholder="e.g. FT2608… or Telebirr ID"
+                            placeholder="e.g. FT2608â€¦ or Telebirr ID"
                             value={reference}
                             onChange={(e) => setReference(e.target.value)}
                         />
@@ -172,9 +171,9 @@ function RecordDepositDialog({
                         <Button
                             type="submit"
                             disabled={submitting}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-brand-600 text-white hover:bg-brand-700"
                         >
-                            {submitting ? 'Recording…' : 'Record deposit'}
+                            {submitting ? 'Recordingâ€¦' : 'Record deposit'}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -222,9 +221,9 @@ function VerifyDepositDialog({
                         Verify initial deposit
                     </DialogTitle>
                     <DialogDescription>
-                        {formatEtb(payment.amount)} ·{' '}
+                        {formatEtb(payment.amount)} Â·{' '}
                         {payment.method?.replace('_', ' ')}
-                        {payment.reference && ` · Ref: ${payment.reference}`}
+                        {payment.reference && ` Â· Ref: ${payment.reference}`}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -284,12 +283,12 @@ function VerifyDepositDialog({
                             disabled={submitting}
                             className={
                                 decision === 'verified'
-                                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                    ? 'bg-brand-600 text-white hover:bg-brand-700'
                                     : 'bg-red-600 text-white hover:bg-red-700'
                             }
                         >
                             {submitting
-                                ? 'Saving…'
+                                ? 'Savingâ€¦'
                                 : decision === 'verified'
                                   ? 'Confirm verification'
                                   : 'Confirm rejection'}
@@ -342,20 +341,18 @@ export default function DepositRoundShow({
 
     return (
         <>
-            <Head title={`${round.label} — ${group.name}`} />
+            <Head title={`${round.label} â€” ${group.name}`} />
 
             <PageContainer>
                 <PageHeader
                     eyebrow="Initial deposits"
                     title={round.label}
-                    description={`${formatEtb(round.amount_per_member)} per paying member · Due ${round.due_on}`}
+                    description={`${formatEtb(round.amount_per_member)} per paying member Â· Due ${round.due_on}`}
                     icon={ShieldCheck}
                     backHref={`/groups/${group.id}/deposits`}
                     backLabel="All deposit rounds"
                     actions={<StatusBadge status={round.status} />}
                 />
-
-                <GroupNavigation groupId={group.id} />
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <SummaryCard
@@ -363,21 +360,21 @@ export default function DepositRoundShow({
                         value={verifiedCount}
                         hint="Payments confirmed"
                         icon={CheckCircle2}
-                        tone="emerald"
+                        tone="brand"
                     />
                     <SummaryCard
                         label="Under review"
                         value={submittedCount}
                         hint="Awaiting verification"
                         icon={Clock}
-                        tone="blue"
+                        tone="neutral"
                     />
                     <SummaryCard
                         label="Pending"
                         value={pendingCount}
                         hint="Not yet submitted"
                         icon={DollarSign}
-                        tone="amber"
+                        tone="neutral"
                     />
                     <SummaryCard
                         label="Exempt"
@@ -422,7 +419,7 @@ export default function DepositRoundShow({
                                         <div>
                                             <div className="text-sm font-semibold">
                                                 {o.member_profile?.full_name ??
-                                                    '—'}
+                                                    'â€”'}
                                             </div>
                                             <div className="font-mono text-xs text-muted-foreground">
                                                 {
@@ -451,7 +448,7 @@ export default function DepositRoundShow({
                                     render: (o) => (
                                         <span className="font-mono text-sm font-medium">
                                             {o.is_exempt
-                                                ? '—'
+                                                ? 'â€”'
                                                 : formatEtb(o.amount_due)}
                                         </span>
                                     ),
@@ -463,7 +460,7 @@ export default function DepositRoundShow({
                                     render: (o) => (
                                         <span className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
                                             {o.is_exempt
-                                                ? '—'
+                                                ? 'â€”'
                                                 : formatEtb(o.amount_paid)}
                                         </span>
                                     ),
@@ -493,7 +490,7 @@ export default function DepositRoundShow({
                                         if (!payment || o.is_exempt) {
                                             return (
                                                 <span className="text-xs text-muted-foreground">
-                                                    —
+                                                    â€”
                                                 </span>
                                             );
                                         }
@@ -514,7 +511,7 @@ export default function DepositRoundShow({
                                                 <div className="text-[11px] text-muted-foreground">
                                                     {payment.submitted_by
                                                         ?.name ?? 'Staff'}{' '}
-                                                    · {payment.paid_on}
+                                                    Â· {payment.paid_on}
                                                 </div>
                                             </div>
                                         );
@@ -563,7 +560,7 @@ export default function DepositRoundShow({
                                                 {canVerify && payment && (
                                                     <Button
                                                         size="sm"
-                                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                                        className="bg-brand-600 text-white hover:bg-brand-700"
                                                         onClick={() =>
                                                             setVerifyingPayment(
                                                                 payment,

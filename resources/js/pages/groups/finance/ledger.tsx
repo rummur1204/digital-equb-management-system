@@ -1,4 +1,4 @@
-import { Head, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, setLayoutProps } from '@inertiajs/react';
 import {
     ChevronDown,
     ChevronRight,
@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
-import { GroupNavigation } from '@/components/group-navigation';
 import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -104,7 +103,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
 
     return (
         <>
-            <Head title={`${t('finance.generalLedger')} — ${group.name}`} />
+            <Head title={`${t('finance.generalLedger')} â€” ${group.name}`} />
             <PageContainer size="wide">
                 <PageHeader
                     eyebrow="Finance"
@@ -136,8 +135,6 @@ export default function FinanceLedger({ group, ledger }: Props) {
                     }
                 />
 
-                <GroupNavigation groupId={group.id} />
-
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <SummaryCard
                         label={t('finance.totalEntries')}
@@ -150,14 +147,14 @@ export default function FinanceLedger({ group, ledger }: Props) {
                         value={formatEtb(totalDebits)}
                         hint="All debits"
                         icon={TrendingUp}
-                        tone="emerald"
+                        tone="brand"
                     />
                     <SummaryCard
                         label={t('finance.totalCredits')}
                         value={formatEtb(totalCredits)}
                         hint="All credits"
                         icon={TrendingDown}
-                        tone="blue"
+                        tone="neutral"
                     />
                     <SummaryCard
                         label="Trial balance"
@@ -168,7 +165,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                 : `Difference ${formatEtb(Math.abs(totalDebits - totalCredits))}`
                         }
                         icon={Scale}
-                        tone={isBalanced ? 'emerald' : 'red'}
+                        tone={isBalanced ? 'brand' : 'danger'}
                     />
                 </div>
 
@@ -288,7 +285,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                                                     {line
                                                                         .account
                                                                         ?.name ??
-                                                                        '—'}
+                                                                        'â€”'}
                                                                 </p>
                                                             </div>
                                                         ),
@@ -303,7 +300,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                                         render: (line) => (
                                                             <span className="text-xs text-muted-foreground">
                                                                 {line.memo ||
-                                                                    '—'}
+                                                                    'â€”'}
                                                             </span>
                                                         ),
                                                     },
@@ -322,7 +319,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                                                     ? formatEtb(
                                                                           line.debit,
                                                                       )
-                                                                    : '—'}
+                                                                    : 'â€”'}
                                                             </span>
                                                         ),
                                                     },
@@ -341,7 +338,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                                                     ? formatEtb(
                                                                           line.credit,
                                                                       )
-                                                                    : '—'}
+                                                                    : 'â€”'}
                                                             </span>
                                                         ),
                                                     },

@@ -6,6 +6,7 @@ use App\Enums\ContributionFrequency;
 use App\Enums\InitialDepositTreatment;
 use App\Enums\PayoutCommencementRule;
 use App\Enums\RotationMethod;
+use App\Models\EqubGroup;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +14,12 @@ class ConfigureRulesRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('rules.configure');
+        $group = $this->route('group');
+
+        // Self-service: a group creator's group-scoped organizer role is enough;
+        // no global staff role is required (the middleware checks this too).
+        return $group instanceof EqubGroup
+            && $this->user()->hasGroupPermission($group, 'rules.configure');
     }
 
     public function rules(): array
@@ -37,10 +43,6 @@ class ConfigureRulesRequest extends FormRequest
             'late_penalty_daily_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'late_penalty_grace_days' => ['required', 'integer', 'min:0', 'max:30'],
             'terms_and_conditions' => ['nullable', 'string'],
-
-            // While a group is operating, rule changes must reference a passed
-            // member-governance decision (validated in the controller).
-            'decision_id' => ['nullable', 'integer', 'exists:group_decisions,id'],
         ];
     }
 }

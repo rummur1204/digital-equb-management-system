@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UserStatus;
 use App\Models\User;
 use App\Notifications\UserInvitationNotification;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Schema;
@@ -42,7 +43,7 @@ class UserProvisioningService
 
             $target->forceFill([
                 'status' => UserStatus::Active,
-                'email_verified_at' => null,
+                'email_verified_at' => now(),
                 'must_change_password' => true,
             ])->save();
 
@@ -119,6 +120,64 @@ class UserProvisioningService
             'deactivated_at' => null,
             'deactivation_reason' => null,
         ])->save();
+    }
+
+    /**
+     * Archive an account without removing the row or its references.
+     *
+     * The account is deactivated and its sessions are closed before the soft
+     * delete, so restoring it never immediately restores sign-in access.
+     */
+    public function archive(User $target, ?User $actor = null): void
+    {
+        // Super-admins bypass policies by design, so lifecycle safety rules are
+        // enforced here as well.
+        if ($actor !== null && $actor->is($target)) {
+            throw new AuthorizationException('You cannot archive your own account.');
+        }
+
+        if ($target->isLastSuperAdmin()) {
+            throw new AuthorizationException('The final super-administrator account cannot be archived.');
+        }
+
+        DB::transaction(function () use ($target, $actor): void {
+            $this->deactivate($target, 'Archived by administrator.');
+            $target->delete();
+
+            $this->audit->log('user.archived', $target, [], [
+                'email' => $target->email,
+                'archived_by' => $actor?->id,
+            ]);
+        });
+    }
+
+    /**
+     * Whether an email is currently used by a non-archived account.
+     */
+    public function emailIsActive(string $email): bool
+    {
+        return User::query()->where('email', Str::lower($email))->exists();
+    }
+
+    /**
+     * Bring an archived account back as an inactive account.
+     */
+    public function restore(User $target, ?User $actor = null): void
+    {
+        if ($this->emailIsActive($target->email)) {
+            throw ValidationException::withMessages([
+                'user' => 'This email is already used by an active account. Update or archive that account before restoring this one.',
+            ]);
+        }
+
+        DB::transaction(function () use ($target, $actor): void {
+            $target->restore();
+
+            $this->audit->log('user.restored', $target, [], [
+                'email' => $target->email,
+                'restored_by' => $actor?->id,
+            ]);
+        });
     }
 
     /**

@@ -1,8 +1,7 @@
-import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
+﻿import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle, Clock, Shield } from 'lucide-react';
 import { useState } from 'react';
 
-import { GroupNavigation } from '@/components/group-navigation';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { SummaryCard } from '@/components/summary-card';
@@ -146,7 +145,7 @@ function WaiverRequestModal({
                         {t('penalties.requestWaiver')}
                     </h2>
                     <p className="mt-0.5 text-sm text-muted-foreground">
-                        {penalty.member_profile?.full_name} — ETB{' '}
+                        {penalty.member_profile?.full_name} â€” ETB{' '}
                         {parseFloat(penalty.amount).toLocaleString()}
                     </p>
                 </div>
@@ -161,7 +160,7 @@ function WaiverRequestModal({
                                 form.setData('reason', e.target.value)
                             }
                             rows={4}
-                            placeholder="Explain why this penalty should be waived…"
+                            placeholder="Explain why this penalty should be waivedâ€¦"
                             className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none"
                         />
                         {form.errors.reason && (
@@ -244,7 +243,7 @@ function ReviewWaiverModal({
                                 form.setData('reviewer_notes', e.target.value)
                             }
                             rows={3}
-                            placeholder="Add notes…"
+                            placeholder="Add notesâ€¦"
                             className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none"
                         />
                     </div>
@@ -343,7 +342,7 @@ export default function PenaltiesIndex({
 
     return (
         <>
-            <Head title={`${t('penalties.title')} — ${group.name}`} />
+            <Head title={`${t('penalties.title')} â€” ${group.name}`} />
             {showAssessModal && (
                 <AssessPenaltiesModal
                     group={group}
@@ -366,8 +365,6 @@ export default function PenaltiesIndex({
             )}
 
             <PageContainer>
-                <GroupNavigation groupId={group.id} />
-
                 <PageHeader
                     title={t('penalties.title')}
                     description={t('penalties.subtitle')}
@@ -461,7 +458,7 @@ export default function PenaltiesIndex({
                                             >
                                                 <td className="px-6 py-3 font-medium">
                                                     {penalty.member_profile
-                                                        ?.full_name ?? '—'}
+                                                        ?.full_name ?? 'â€”'}
                                                 </td>
                                                 <td className="max-w-xs px-6 py-3 text-muted-foreground">
                                                     {penalty.reason}

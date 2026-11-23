@@ -44,7 +44,7 @@ class SecurityHeaders
     {
         $isDev = ! app()->isProduction();
 
-        // Vite dev-server origin — configurable via VITE_DEV_SERVER_URL, defaults to localhost:5173.
+        // Vite dev-server origin — configurable via APP_VITE_DEV_SERVER_URL, defaults to localhost:5173.
         // CSP does NOT accept IPv6 bracket notation (http://[::1]:5173 is invalid as a CSP source).
         // Using localhost:5173 covers both 127.0.0.1 and ::1 since Vite binds to localhost.
         $viteHttp = 'http://localhost:5173';

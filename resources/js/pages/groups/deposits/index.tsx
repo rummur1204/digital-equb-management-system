@@ -1,4 +1,4 @@
-import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import {
     CheckCircle2,
     Clock,
@@ -8,7 +8,6 @@ import {
     ShieldCheck,
 } from 'lucide-react';
 import React from 'react';
-import { GroupNavigation } from '@/components/group-navigation';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { SummaryCard } from '@/components/summary-card';
@@ -73,11 +72,9 @@ export default function DepositsIndex({
 
     return (
         <>
-            <Head title={`${t('deposits.title')} — ${group.name}`} />
+            <Head title={`${t('deposits.title')} â€” ${group.name}`} />
 
             <PageContainer>
-                <GroupNavigation groupId={group.id} />
-
                 <PageHeader
                     title={t('deposits.management')}
                     description={t('deposits.description', {
@@ -94,7 +91,7 @@ export default function DepositsIndex({
                             {!cycle && (
                                 <Button
                                     onClick={handleCreateCycle}
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                    className="bg-brand-600 text-white hover:bg-brand-700"
                                     size="sm"
                                 >
                                     <Play className="mr-1.5 h-4 w-4" />
@@ -165,7 +162,7 @@ export default function DepositsIndex({
                                 </p>
                                 <Button
                                     onClick={handleCreateCycle}
-                                    className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                    className="bg-brand-600 text-white hover:bg-brand-700"
                                 >
                                     <Play className="mr-1.5 h-4 w-4" />
                                     {t('deposits.initializeStage')}
@@ -189,7 +186,7 @@ export default function DepositsIndex({
                                 return (
                                     <Card
                                         key={round.id}
-                                        className="relative overflow-hidden rounded-2xl border border-border/70 shadow-xs transition-all hover:shadow-md hover:border-emerald-500/30"
+                                        className="relative overflow-hidden rounded-2xl border border-border/70 shadow-xs transition-all hover:border-emerald-500/30 hover:shadow-md"
                                     >
                                         <div
                                             className={`h-1.5 w-full ${

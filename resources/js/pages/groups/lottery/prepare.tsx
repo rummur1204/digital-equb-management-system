@@ -1,7 +1,6 @@
-import { Head, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, setLayoutProps } from '@inertiajs/react';
 import { Info, Shuffle, Users, XCircle } from 'lucide-react';
 import { LotteryDrum } from '@/components/lottery-drum';
-import { GroupNavigation } from '@/components/group-navigation';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -42,11 +41,9 @@ export default function LotteryPrepare({
 
     return (
         <>
-            <Head title={`Lottery Draw #${nextSequence} — ${group.name}`} />
+            <Head title={`Lottery Draw #${nextSequence} â€” ${group.name}`} />
 
             <PageContainer>
-                <GroupNavigation groupId={group.id} />
-
                 <PageHeader
                     title={`Lottery Draw #${nextSequence}`}
                     description={`Cryptographic server-side draw for ${group.name}. ${eligibleMembers.length} eligible member${eligibleMembers.length !== 1 ? 's' : ''}. Result is immutable.`}
@@ -58,7 +55,7 @@ export default function LotteryPrepare({
                         <Card className="overflow-hidden">
                             <CardHeader className="bg-gradient-to-r from-purple-50 to-violet-50 pb-3 dark:from-purple-950/30 dark:to-violet-950/30">
                                 <CardTitle className="flex items-center gap-2 text-base">
-                                    <Shuffle className="h-5 w-5 text-purple-600" />
+                                    <Shuffle className="h-5 w-5 text-brand-600" />
                                     Lottery Draw Machine
                                 </CardTitle>
                             </CardHeader>
@@ -80,7 +77,7 @@ export default function LotteryPrepare({
                             <div className="grid list-none grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
                                 <div className="flex items-start gap-1.5">
                                     <span className="mt-0.5 text-red-400">
-                                        ✗
+                                        âœ—
                                     </span>
                                     <span>
                                         Already received a payout in Cycle #
@@ -89,7 +86,7 @@ export default function LotteryPrepare({
                                 </div>
                                 <div className="flex items-start gap-1.5">
                                     <span className="mt-0.5 text-red-400">
-                                        ✗
+                                        âœ—
                                     </span>
                                     <span>
                                         Has overdue contribution obligation
@@ -97,7 +94,7 @@ export default function LotteryPrepare({
                                 </div>
                                 <div className="flex items-start gap-1.5">
                                     <span className="mt-0.5 text-red-400">
-                                        ✗
+                                        âœ—
                                     </span>
                                     <span>
                                         Current contribution not verified
@@ -105,7 +102,7 @@ export default function LotteryPrepare({
                                 </div>
                                 <div className="flex items-start gap-1.5">
                                     <span className="mt-0.5 text-red-400">
-                                        ✗
+                                        âœ—
                                     </span>
                                     <span>Suspended or withdrawn members</span>
                                 </div>
@@ -118,7 +115,7 @@ export default function LotteryPrepare({
                         <Card>
                             <CardHeader className="pb-3">
                                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                                    <Users className="h-4 w-4 text-purple-600" />
+                                    <Users className="h-4 w-4 text-brand-600" />
                                     Eligible Participants (
                                     {eligibleMembers.length})
                                 </CardTitle>
@@ -190,7 +187,7 @@ export default function LotteryPrepare({
                                                 <span className="ml-2 truncate font-medium">
                                                     {d.winning_membership
                                                         ?.member_profile
-                                                        ?.full_name ?? '—'}
+                                                        ?.full_name ?? 'â€”'}
                                                 </span>
                                                 <Badge
                                                     variant="outline"

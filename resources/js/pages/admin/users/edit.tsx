@@ -27,22 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-
-type ManagedUser = {
-    id: number;
-    name: string;
-    email: string;
-    phone: string | null;
-    status: string;
-    status_label: string;
-    roles: string[];
-    email_verified_at: string | null;
-    last_login_at: string | null;
-    must_change_password: boolean;
-    is_super_admin: boolean;
-    is_auditor: boolean;
-    is_self: boolean;
-};
+import type { ManagedUser } from '@/types/admin';
 
 type Props = {
     managedUser: ManagedUser;
@@ -124,12 +109,19 @@ export default function EditUser({
                     title={managedUser.name}
                     description="Update account details, roles, and access state. Role and status changes are audited."
                     actions={
-                        <Button asChild variant="outline">
-                            <Link href="/admin/users">
-                                <ArrowLeft />
-                                Back to users
-                            </Link>
-                        </Button>
+                        <>
+                            <Button asChild variant="outline">
+                                <Link href="/admin/users">
+                                    <ArrowLeft />
+                                    Back to users
+                                </Link>
+                            </Button>
+                            <Button asChild variant="ghost">
+                                <Link href={`/admin/users/${managedUser.id}`}>
+                                    View profile
+                                </Link>
+                            </Button>
+                        </>
                     }
                 />
 
@@ -414,8 +406,9 @@ export default function EditUser({
 
                             <div className="flex items-start gap-2 text-xs text-muted-foreground">
                                 <ShieldCheck className="mt-0.5 size-4 shrink-0" />
-                                Accounts are never deleted. Deactivation closes
-                                open sessions and preserves all history.
+                                Deactivation closes open sessions and preserves
+                                all history. Use the profile view to archive an
+                                account without removing its records.
                             </div>
                         </section>
                     </aside>

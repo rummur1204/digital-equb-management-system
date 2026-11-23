@@ -8,7 +8,6 @@ import { payouts } from './payouts';
 import { lottery } from './lottery';
 import { finance } from './finance';
 import { penalties } from './penalties';
-import { withdrawals } from './withdrawals';
 import { members } from './members';
 import { auth } from './auth';
 
@@ -23,7 +22,6 @@ export const am = {
     lottery,
     finance,
     penalties,
-    withdrawals,
     members,
     auth,
 };

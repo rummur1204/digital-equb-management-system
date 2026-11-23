@@ -1,22 +1,14 @@
-import { Link, usePage } from '@inertiajs/react';
+﻿import { Link, usePage } from '@inertiajs/react';
 import {
-    AlertTriangle,
-    BookOpen,
     CircleDot,
-    Coins,
-    Compass,
     KeyRound,
     LayoutGrid,
-    LogOut,
-    RotateCw,
     ScrollText,
     Shield,
     ShieldCheck,
-    Shuffle,
     UserCheck,
     UserCircle,
     Users,
-    Vote,
     X,
 } from 'lucide-react';
 import { useEffect } from 'react';
@@ -46,22 +38,13 @@ export function AppSidebar() {
     const { url, props } = usePage();
     const { setOpenMobile } = useSidebar();
 
-    // Extract current group ID from URL path or page props.
-    const groupMatch = url.match(/\/groups\/(\d+)/);
-    const pageGroup = (props as { group?: { id?: number | string } }).group;
-    const activeGroupId = groupMatch
-        ? groupMatch[1]
-        : pageGroup?.id
-          ? String(pageGroup.id)
-          : null;
-
     // A navigation click also closes the sheet, but this covers redirects and
     // browser back/forward when the sheet stays mounted.
     useEffect(() => {
         setOpenMobile(false);
     }, [url, setOpenMobile]);
 
-    // Single flat navigation list — completely free of category separators.
+    // Single flat navigation list â€” completely free of category separators.
     const navItems: NavItem[] = [
         {
             title: t('nav.dashboard'),
@@ -70,101 +53,11 @@ export function AppSidebar() {
             exact: true,
         },
         {
-            title: t('nav.discoverGroups'),
-            href: '/explore',
-            icon: Compass,
+            title: t('nav.equbGroups'),
+            href: '/groups',
+            icon: CircleDot,
+            exact: true,
         },
-        ...(can('groups.view')
-            ? [
-                  {
-                      title: t('nav.equbGroups'),
-                      href: '/groups',
-                      icon: CircleDot,
-                      exact: true,
-                  },
-              ]
-            : []),
-
-        // When actively inside a group, show that circle's modules. Each entry
-        // is permission-filtered because group-scoped roles differ.
-        ...(activeGroupId
-            ? [
-                  {
-                      title: t('groups.groupDetails'),
-                      href: `/groups/${activeGroupId}`,
-                      icon: CircleDot,
-                      exact: true,
-                  },
-                  ...(can('deposits.view')
-                      ? [
-                            {
-                                title: t('nav.initialDeposits'),
-                                href: `/groups/${activeGroupId}/deposits`,
-                                icon: ShieldCheck,
-                            },
-                        ]
-                      : []),
-                  ...(can('contributions.view')
-                      ? [
-                            {
-                                title: t('nav.contributions'),
-                                href: `/groups/${activeGroupId}/contributions`,
-                                icon: RotateCw,
-                            },
-                        ]
-                      : []),
-                  ...(can('payouts.view')
-                      ? [
-                            {
-                                title: t('nav.payoutSchedule'),
-                                href: `/groups/${activeGroupId}/payouts`,
-                                icon: Coins,
-                            },
-                            {
-                                title: t('nav.lotteryDraws'),
-                                href: `/groups/${activeGroupId}/lottery`,
-                                icon: Shuffle,
-                            },
-                        ]
-                      : []),
-                  ...(can('governance.view')
-                      ? [
-                            {
-                                title: t('nav.governance'),
-                                href: `/groups/${activeGroupId}/governance`,
-                                icon: Vote,
-                            },
-                        ]
-                      : []),
-                  ...(can('ledger.view')
-                      ? [
-                            {
-                                title: t('nav.ledger'),
-                                href: `/groups/${activeGroupId}/finance`,
-                                icon: BookOpen,
-                            },
-                        ]
-                      : []),
-                  ...(can('penalties.view')
-                      ? [
-                            {
-                                title: t('nav.penalties'),
-                                href: `/groups/${activeGroupId}/penalties`,
-                                icon: AlertTriangle,
-                            },
-                        ]
-                      : []),
-                  ...(can('withdrawals.approve')
-                      ? [
-                            {
-                                title: t('nav.withdrawals'),
-                                href: `/groups/${activeGroupId}/withdrawals`,
-                                icon: LogOut,
-                            },
-                        ]
-                      : []),
-              ]
-            : []),
 
         ...(can('members.view')
             ? [
@@ -264,12 +157,14 @@ export function AppSidebar() {
                             size="sm"
                             className="w-full justify-start text-xs font-medium"
                         >
-                            <Link href="/login">{t('auth.login', 'Log in')}</Link>
+                            <Link href="/login">
+                                {t('auth.login', 'Log in')}
+                            </Link>
                         </Button>
                         <Button
                             asChild
                             size="sm"
-                            className="w-full justify-start bg-[#759B46] hover:bg-[#5F8037] text-white text-xs font-medium"
+                            className="w-full justify-start text-xs font-medium"
                         >
                             <Link href="/register">
                                 {t('auth.register', 'Create account')}

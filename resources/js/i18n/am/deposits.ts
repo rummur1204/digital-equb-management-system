@@ -9,8 +9,7 @@ export const deposits = {
     recordPayment: 'የተቀማጭ ክፍያ መዝግብ',
     verifyPayment: 'ክፍያውን አረጋግጥ',
     organizerExempt: 'ዳኛ ከመነሻ ተቀማጭ ነፃ ነው',
-    exemptNotice:
-        'የእቁብ ዳኞች ከመነሻ ተቀማጭ ነፃ ሲሆኑ ክፍያቸው ከተሰበሰበው ተቀማጭ ይሸፈናል።',
+    exemptNotice: 'የእቁብ ዳኞች ከመነሻ ተቀማጭ ነፃ ሲሆኑ ክፍያቸው ከተሰበሰበው ተቀማጭ ይሸፈናል።',
     depositStageComplete: 'የተቀማጭ ምዕራፍ ተጠናቋል',
     statusOpen: 'ክፍት',
     statusClosed: 'የተዘጋ',
@@ -36,8 +35,7 @@ export const deposits = {
     pendingVerificationHint: 'ማስረከብ ወይም ግምገማ በመጠባበቅ ላይ',
     configuredRounds: 'የተዋቀሩ ዙሮች',
     noRoundsInitialized: 'ምንም የተቀማጭ ዙር አልተጀመረም',
-    noRoundsDesc:
-        'በዕቁብ ደንብ ውቅር ላይ በመመስረት ዙሮችን ለማመንጨት የተቀማጭ ደረጃን ያስጀምሩ።',
+    noRoundsDesc: 'በዕቁብ ደንብ ውቅር ላይ በመመስረት ዙሮችን ለማመንጨት የተቀማጭ ደረጃን ያስጀምሩ።',
     round: 'ዙር',
     opens: 'የሚከፈተው',
     due: 'የመጨረሻ ቀን',

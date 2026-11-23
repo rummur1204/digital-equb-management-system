@@ -1,7 +1,6 @@
-import { Head, Link, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { AlertTriangle, ChevronLeft } from 'lucide-react';
 import React, { useState } from 'react';
-import { GroupNavigation } from '@/components/group-navigation';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -59,11 +58,11 @@ export default function MemberStatusBoardPage({
 
     return (
         <>
-            <Head title={`${t('contributions.statusBoard')} — ${group.name}`} />
+            <Head
+                title={`${t('contributions.statusBoard')} â€” ${group.name}`}
+            />
 
             <PageContainer>
-                <GroupNavigation groupId={group.id} />
-
                 <PageHeader
                     title={t('contributions.statusBoardTitle')}
                     description={t('contributions.statusBoardDesc', {
@@ -100,7 +99,7 @@ export default function MemberStatusBoardPage({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
-                                🟩 GREEN
+                                ðŸŸ© GREEN
                             </span>
                             <Badge className="bg-emerald-600 text-[10px] text-white">
                                 {t('contributions.eligible')}
@@ -128,7 +127,7 @@ export default function MemberStatusBoardPage({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-rose-800 dark:text-rose-200">
-                                🟥 RED
+                                ðŸŸ¥ RED
                             </span>
                             <Badge className="bg-rose-600 text-[10px] text-white">
                                 {t('contributions.ineligible')}
@@ -156,7 +155,7 @@ export default function MemberStatusBoardPage({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-blue-800 dark:text-blue-200">
-                                🟦 BLUE
+                                ðŸŸ¦ BLUE
                             </span>
                             <Badge className="bg-blue-600 text-[10px] text-white">
                                 {t('contributions.recipient')}
@@ -184,7 +183,7 @@ export default function MemberStatusBoardPage({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                ⬜ N/A
+                                â¬œ N/A
                             </span>
                             <Badge variant="outline" className="text-[10px]">
                                 {t('contributions.neutral')}
@@ -308,7 +307,7 @@ export default function MemberStatusBoardPage({
                                                         variant="destructive"
                                                         className="text-xs"
                                                     >
-                                                        ⚠{' '}
+                                                        âš {' '}
                                                         {t(
                                                             'contributions.overdue',
                                                         ).toUpperCase()}

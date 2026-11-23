@@ -118,7 +118,7 @@ class EqubGroup extends Model
      */
     public function decisions(): HasMany
     {
-        return $this->hasMany(GroupDecision::class)->orderByDesc('id');
+        return $this->hasMany(GroupDecision::class)->orderByDesc('group_decisions.id');
     }
 
     /**
@@ -217,6 +217,34 @@ class EqubGroup extends Model
                 ->orWhere('category', 'like', "%{$term}%")
                 ->orWhere('location', 'like', "%{$term}%");
         });
+    }
+
+    /**
+     * Groups that may be publicly discovered and joined.
+     */
+    public function scopeDiscoverable($query)
+    {
+        return $query
+            ->where('visibility', GroupVisibility::Public)
+            ->whereIn('status', self::joinableStatuses());
+    }
+
+    /**
+     * @return array<int, GroupStatus>
+     */
+    public static function joinableStatuses(): array
+    {
+        return [
+            GroupStatus::Registration,
+            GroupStatus::DepositStage,
+            GroupStatus::Active,
+        ];
+    }
+
+    public function isDiscoverable(): bool
+    {
+        return $this->visibility === GroupVisibility::Public
+            && in_array($this->status, self::joinableStatuses(), true);
     }
 
     public function isFull(): bool

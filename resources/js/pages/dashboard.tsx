@@ -1,16 +1,24 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import {
+    ArrowRight,
     ArrowUpRight,
     CircleDot,
+    Clock3,
+    Compass,
     Coins,
+    Plus,
     ScrollText,
     ShieldCheck,
-    TrendingUp,
+    UserCircle,
     UserCheck,
     Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { EmptyState } from '@/components/empty-state';
+import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
+import { StatusBadge } from '@/components/status-badge';
+import { SummaryCard } from '@/components/summary-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -54,81 +62,62 @@ type Props = {
 
 const METRIC_CONFIG: Record<
     string,
-    { icon: LucideIcon; color: string; bg: string }
+    {
+        icon: LucideIcon;
+        tone: 'brand' | 'neutral';
+    }
 > = {
-    groups: {
-        icon: CircleDot,
-        color: 'text-emerald-700 dark:text-emerald-400',
-        bg: 'bg-emerald-500/10 ring-emerald-500/20',
-    },
-    members: {
-        icon: Users,
-        color: 'text-emerald-700 dark:text-emerald-400',
-        bg: 'bg-emerald-500/10 ring-emerald-500/20',
-    },
-    users: {
-        icon: ShieldCheck,
-        color: 'text-emerald-700 dark:text-emerald-400',
-        bg: 'bg-emerald-500/10 ring-emerald-500/20',
-    },
-    audit: {
-        icon: ScrollText,
-        color: 'text-slate-600 dark:text-slate-400',
-        bg: 'bg-slate-500/10 ring-slate-500/20',
-    },
+    groups: { icon: CircleDot, tone: 'brand' },
+    members: { icon: Users, tone: 'neutral' },
+    users: { icon: ShieldCheck, tone: 'neutral' },
+    audit: { icon: ScrollText, tone: 'brand' },
 };
 
-const GROUP_STATUS_COLORS: Record<string, string> = {
-    active: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:ring-emerald-800',
-    registration:
-        'bg-slate-100 text-slate-700 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-300',
-    deposit_stage:
-        'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300',
-    draft: 'bg-slate-100 text-slate-500 ring-1 ring-slate-200',
-    completed: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
-    suspended: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
-    cancelled: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
-};
+function formatLastLogin(value: string | null): string {
+    if (!value) {
+        return 'First session';
+    }
 
-function MetricCard({ metric }: { metric: Metric }) {
-    const cfg = METRIC_CONFIG[metric.key] ?? {
-        icon: TrendingUp,
-        color: 'text-emerald-700 dark:text-emerald-400',
-        bg: 'bg-emerald-500/10 ring-emerald-500/20',
-    };
-    const Icon = cfg.icon;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) {
+        return 'Recently';
+    }
 
-    return (
-        <div className="group relative flex items-start justify-between gap-4 rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:shadow-md hover:border-emerald-500/30">
-            <div className="min-w-0 space-y-1 flex-1">
-                <p className="truncate text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                    {metric.label}
-                </p>
-                <p className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
-                    {metric.value.toLocaleString()}
-                </p>
-                <p className="truncate text-xs text-muted-foreground/80">
-                    {metric.hint}
-                </p>
-            </div>
-            <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 transition-transform group-hover:scale-105 ${cfg.bg}`}>
-                <Icon className={`size-5 ${cfg.color}`} />
-            </div>
-        </div>
-    );
+    return date.toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
 }
 
-function MemberStatusBadge({ status }: { status: string }) {
-    if (status === 'verified')
-        return (
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:ring-emerald-800">
-                Verified
-            </span>
-        );
+function QuickAction({
+    href,
+    icon: Icon,
+    title,
+    description,
+}: {
+    href: string;
+    icon: LucideIcon;
+    title: string;
+    description: string;
+}) {
     return (
-        <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-400">
-            Unverified
-        </span>
+        <Link
+            href={href}
+            className="group flex items-start gap-3 rounded-xl border border-border/70 bg-card p-4 transition-colors hover:border-brand-200 hover:bg-brand-50/30 focus-visible:border-brand-300 dark:hover:border-brand-500/30 dark:hover:bg-brand-500/5"
+        >
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+                <Icon className="size-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-foreground">{title}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                    {description}
+                </p>
+            </div>
+            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-600" />
+        </Link>
     );
 }
 
@@ -147,198 +136,327 @@ export default function Dashboard({
             : hour < 17
               ? 'Good afternoon'
               : 'Good evening';
-    const firstName = account.name.split(' ')[0];
+    const firstName = account.name.split(' ')[0] || account.name;
 
     setLayoutProps({
         breadcrumbs: [{ title: 'Dashboard', href: '/dashboard' }],
     });
 
+    const canViewGroups = can('groups.view');
+    const canViewMembers = can('members.view');
+
     return (
         <>
             <Head title={t('nav.dashboard')} />
             <PageContainer size="wide" className="space-y-6">
-                {/* ── Top Bar ── */}
-                <div className="border-b border-border/50 pb-3">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        {greeting}, {firstName}
-                    </h1>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                        {t('dashboard.subtitle')}
-                    </p>
-                </div>
-
-                {/* ── Metric Cards ── */}
-                {metrics.length > 0 && (
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        {metrics.map((m) => (
-                            <MetricCard key={m.key} metric={m} />
-                        ))}
-                    </div>
-                )}
-
-                {/* ── Main Activity Grid ── */}
-                <div className="grid gap-6 lg:grid-cols-5">
-                    {/* Equb Groups — 3 cols */}
-                    <Card className="rounded-2xl border border-border/70 shadow-xs lg:col-span-3">
-                        <CardHeader className="flex flex-row items-center justify-between border-b border-border/50 pb-4">
-                            <div>
-                                <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                                    <CircleDot className="size-4 text-emerald-600" />
-                                    {t('nav.equbGroups')}
-                                </CardTitle>
-                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                    {t('groups.description')}
+                {/* Account header */}
+                <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-charcoal px-6 py-6 text-white shadow-sm sm:px-8 sm:py-7">
+                    <div className="absolute inset-y-0 left-0 w-1 bg-brand-600" />
+                    <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                        <div>
+                            <p className="text-xs font-semibold tracking-[0.14em] text-brand-400 uppercase">
+                                Personal workspace
+                            </p>
+                            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                                {greeting}, {firstName}
+                            </h1>
+                            <p className="mt-1.5 text-sm text-white/65">
+                                {t('dashboard.subtitle')}
+                            </p>
+                        </div>
+                        <div className="grid gap-2 text-sm sm:grid-cols-3 lg:min-w-[420px]">
+                            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                                <p className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
+                                    Account
+                                </p>
+                                <p className="mt-1 flex items-center gap-1.5 font-medium">
+                                    <span className="size-1.5 rounded-full bg-brand-400" />
+                                    {account.status_label}
                                 </p>
                             </div>
-                            {can('groups.view') && (
-                                <Link
-                                    href="/groups"
-                                    className="flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
-                                >
-                                    {t('dashboard.viewAllGroups')}{' '}
-                                    <ArrowUpRight className="size-3.5" />
-                                </Link>
-                            )}
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            {recentGroups.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-                                    <CircleDot className="size-8 text-muted-foreground/30" />
-                                    <p className="text-sm text-muted-foreground">
-                                        {t('dashboard.noRecentGroups')}
+                            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                                <p className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
+                                    Last login
+                                </p>
+                                <p className="mt-1 flex items-center gap-1.5 font-medium">
+                                    <Clock3 className="size-3.5 text-white/50" />
+                                    {formatLastLogin(account.last_login_at)}
+                                </p>
+                            </div>
+                            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+                                <p className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
+                                    Security
+                                </p>
+                                <p className="mt-1 flex items-center gap-1.5 font-medium">
+                                    <ShieldCheck className="size-3.5 text-white/50" />
+                                    {account.two_factor_enabled
+                                        ? '2FA enabled'
+                                        : '2FA off'}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Quick actions */}
+                <section aria-labelledby="quick-actions-heading">
+                    <div className="mb-3 flex items-center justify-between">
+                        <h2
+                            id="quick-actions-heading"
+                            className="text-sm font-semibold text-foreground"
+                        >
+                            Quick actions
+                        </h2>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <QuickAction
+                            href="/groups"
+                            icon={Compass}
+                            title="Groups"
+                            description="Browse, join, or manage circles in one place."
+                        />
+                        {can('groups.create') && (
+                            <QuickAction
+                                href="/groups/create"
+                                icon={Plus}
+                                title="Create a circle"
+                                description="Set your own rules and contribution amount."
+                            />
+                        )}
+                        <QuickAction
+                            href="/settings/profile"
+                            icon={UserCircle}
+                            title="Profile settings"
+                            description="Keep your account details up to date."
+                        />
+                    </div>
+                </section>
+
+                {/* Metrics */}
+                {metrics.length > 0 && (
+                    <section aria-label="Workspace metrics">
+                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            {metrics.map((metric) => {
+                                const config = METRIC_CONFIG[metric.key] ?? {
+                                    icon: CircleDot,
+                                    tone: 'brand' as const,
+                                };
+                                return (
+                                    <SummaryCard
+                                        key={metric.key}
+                                        label={metric.label}
+                                        value={metric.value.toLocaleString()}
+                                        hint={metric.hint}
+                                        icon={config.icon}
+                                        tone={config.tone}
+                                    />
+                                );
+                            })}
+                        </div>
+                    </section>
+                )}
+
+                {/* Recent activity */}
+                <div className="grid gap-6 xl:grid-cols-5">
+                    {canViewGroups && (
+                        <Card className="border-border/70 shadow-xs xl:col-span-3">
+                            <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70">
+                                <div>
+                                    <CardTitle className="flex items-center gap-2 text-base">
+                                        <CircleDot className="size-4 text-brand-600" />
+                                        {t('nav.equbGroups')}
+                                    </CardTitle>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {t('groups.description')}
                                     </p>
                                 </div>
-                            ) : (
-                                <div className="divide-y divide-border/40">
-                                    {recentGroups.map((g) => (
-                                        <div
-                                            key={g.id}
-                                            className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-muted/40"
-                                        >
-                                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                                                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold text-sm">
-                                                    {g.name.charAt(0).toUpperCase()}
-                                                </div>
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="mb-0.5 flex items-center gap-2">
-                                                        <span className="truncate text-sm font-semibold text-foreground">
-                                                            {g.name}
-                                                        </span>
-                                                        <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                                                            {g.group_code}
-                                                        </span>
+                                <Link
+                                    href="/groups"
+                                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800 dark:text-brand-400"
+                                >
+                                    {t('dashboard.viewAllGroups')}
+                                    <ArrowUpRight className="size-3.5" />
+                                </Link>
+                            </CardHeader>
+                            <CardContent className="p-0">
+                                {recentGroups.length === 0 ? (
+                                    <div className="p-5">
+                                        <EmptyState
+                                            title={t(
+                                                'dashboard.noRecentGroups',
+                                            )}
+                                            description="Create or join a circle to see it here."
+                                            action={
+                                                <Button asChild size="sm">
+                                                    <Link href="/groups/create">
+                                                        <Plus className="size-3.5" />
+                                                        Create group
+                                                    </Link>
+                                                </Button>
+                                            }
+                                        />
+                                    </div>
+                                ) : (
+                                    <ul className="divide-y divide-border/60">
+                                        {recentGroups.map((group) => (
+                                            <li
+                                                key={group.id}
+                                                className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
+                                            >
+                                                <div className="flex min-w-0 items-center gap-3">
+                                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-bold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
+                                                        {group.name
+                                                            .charAt(0)
+                                                            .toUpperCase()}
                                                     </div>
-                                                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                                                        <Coins className="size-3.5 shrink-0 text-emerald-600" />
-                                                        <span className="font-medium text-foreground">
-                                                            {Number(
-                                                                g.contribution_amount,
-                                                            ).toLocaleString()}{' '}
-                                                            ETB
-                                                        </span>
-                                                        <span className="text-muted-foreground/40">·</span>
-                                                        <Users className="size-3.5 shrink-0" />
-                                                        <span>
-                                                            {g.active_members_count}/{g.max_members} members
-                                                        </span>
+                                                    <div className="min-w-0">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span className="truncate text-sm font-semibold text-foreground">
+                                                                {group.name}
+                                                            </span>
+                                                            <span className="font-mono text-[11px] text-muted-foreground">
+                                                                {
+                                                                    group.group_code
+                                                                }
+                                                            </span>
+                                                        </div>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                                            <span className="inline-flex items-center gap-1.5">
+                                                                <Coins className="size-3.5 text-brand-600" />
+                                                                <span className="font-medium text-foreground">
+                                                                    {formatEtb(
+                                                                        group.contribution_amount,
+                                                                    )}
+                                                                </span>
+                                                                /
+                                                                {
+                                                                    group.contribution_frequency
+                                                                }
+                                                            </span>
+                                                            <span className="inline-flex items-center gap-1.5">
+                                                                <Users className="size-3.5" />
+                                                                {
+                                                                    group.active_members_count
+                                                                }
+                                                                /
+                                                                {
+                                                                    group.max_members
+                                                                }
+                                                                members
+                                                            </span>
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                            <div className="ml-3 flex shrink-0 items-center gap-2.5">
-                                                <span
-                                                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${GROUP_STATUS_COLORS[g.status] ?? 'bg-slate-100 text-slate-500'}`}
-                                                >
-                                                    {g.status_label}
-                                                </span>
+                                                <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                                                    <StatusBadge
+                                                        status={group.status}
+                                                        label={
+                                                            group.status_label
+                                                        }
+                                                    />
+                                                    <Button
+                                                        asChild
+                                                        size="sm"
+                                                        variant="ghost"
+                                                    >
+                                                        <Link
+                                                            href={`/groups/${group.id}`}
+                                                        >
+                                                            {t('common.view')}
+                                                            <ArrowRight className="size-3.5" />
+                                                        </Link>
+                                                    </Button>
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </CardContent>
+                        </Card>
+                    )}
+
+                    {canViewMembers && (
+                        <Card className="border-border/70 shadow-xs xl:col-span-2">
+                            <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70">
+                                <div>
+                                    <CardTitle className="flex items-center gap-2 text-base">
+                                        <UserCheck className="size-4 text-brand-600" />
+                                        {t('nav.members')}
+                                    </CardTitle>
+                                    <p className="mt-1 text-xs text-muted-foreground">
+                                        {t('members.subtitle')}
+                                    </p>
+                                </div>
+                                <Link
+                                    href="/members"
+                                    className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800 dark:text-brand-400"
+                                >
+                                    {t('dashboard.viewAllMembers')}
+                                    <ArrowUpRight className="size-3.5" />
+                                </Link>
+                            </CardHeader>
+                            <CardContent className="p-0">
+                                {recentMembers.length === 0 ? (
+                                    <div className="p-5">
+                                        <EmptyState
+                                            title={t(
+                                                'dashboard.noRecentMembers',
+                                            )}
+                                        />
+                                    </div>
+                                ) : (
+                                    <ul className="divide-y divide-border/60">
+                                        {recentMembers.map((member) => (
+                                            <li
+                                                key={member.id}
+                                                className="flex items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-muted/30"
+                                            >
+                                                <div className="flex min-w-0 items-center gap-3">
+                                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
+                                                        {member.full_name
+                                                            .charAt(0)
+                                                            .toUpperCase()}
+                                                    </div>
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-sm font-semibold text-foreground">
+                                                            {member.full_name}
+                                                        </p>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                                                            <StatusBadge
+                                                                status={
+                                                                    member.kyc_status
+                                                                }
+                                                                label={
+                                                                    member.kyc_status ===
+                                                                    'verified'
+                                                                        ? 'Verified'
+                                                                        : 'Unverified'
+                                                                }
+                                                            />
+                                                            <span className="font-mono text-[11px] text-muted-foreground">
+                                                                {member.phone}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                                 <Button
                                                     asChild
                                                     size="sm"
                                                     variant="ghost"
-                                                    className="h-8 rounded-lg text-xs font-medium text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
                                                 >
-                                                    <Link href={`/groups/${g.id}`}>
+                                                    <Link
+                                                        href={`/members/${member.id}`}
+                                                    >
                                                         {t('common.view')}
                                                     </Link>
                                                 </Button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-
-                    {/* Members — 2 cols */}
-                    <Card className="rounded-2xl border border-border/70 shadow-xs lg:col-span-2">
-                        <CardHeader className="flex flex-row items-center justify-between border-b border-border/50 pb-4">
-                            <div>
-                                <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                                    <UserCheck className="size-4 text-emerald-600" />
-                                    {t('nav.members')}
-                                </CardTitle>
-                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                    {t('members.subtitle')}
-                                </p>
-                            </div>
-                            {can('members.view') && (
-                                <Link
-                                    href="/members"
-                                    className="flex items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
-                                >
-                                    {t('dashboard.viewAllMembers')}{' '}
-                                    <ArrowUpRight className="size-3.5" />
-                                </Link>
-                            )}
-                        </CardHeader>
-                        <CardContent className="p-0">
-                            {recentMembers.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-                                    <Users className="size-8 text-muted-foreground/30" />
-                                    <p className="text-sm text-muted-foreground">
-                                        {t('dashboard.noRecentMembers')}
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className="divide-y divide-border/40">
-                                    {recentMembers.map((m) => (
-                                        <div
-                                            key={m.id}
-                                            className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-muted/40"
-                                        >
-                                            <div className="flex items-center gap-3 min-w-0 flex-1">
-                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 font-semibold text-xs">
-                                                    {m.full_name.charAt(0).toUpperCase()}
-                                                </div>
-                                                <div className="min-w-0 flex-1">
-                                                    <p className="truncate text-sm font-semibold text-foreground">
-                                                        {m.full_name}
-                                                    </p>
-                                                    <div className="mt-0.5 flex items-center gap-2">
-                                                        <MemberStatusBadge
-                                                            status={m.kyc_status}
-                                                        />
-                                                        <span className="font-mono text-[11px] text-muted-foreground">
-                                                            {m.phone}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <Button
-                                                asChild
-                                                size="sm"
-                                                variant="ghost"
-                                                className="ml-2 h-8 rounded-lg shrink-0 text-xs font-medium text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
-                                            >
-                                                <Link href={`/members/${m.id}`}>
-                                                    {t('common.view')}
-                                                </Link>
-                                            </Button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </CardContent>
+                        </Card>
+                    )}
                 </div>
             </PageContainer>
         </>

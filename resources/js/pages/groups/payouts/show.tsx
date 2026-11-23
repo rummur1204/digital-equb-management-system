@@ -1,4 +1,4 @@
-import { Head, router, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, router, setLayoutProps } from '@inertiajs/react';
 import {
     ArrowUpRight,
     CheckCircle2,
@@ -11,7 +11,6 @@ import {
 import { Fragment, useState } from 'react';
 import { DisbursePayoutModal } from '@/components/disburse-payout-modal';
 import { DetailItem, DetailList } from '@/components/detail-list';
-import { GroupNavigation } from '@/components/group-navigation';
 import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -120,7 +119,7 @@ export default function PayoutShow({
     return (
         <>
             <Head
-                title={`Payout Slot #${payout.payout_sequence} — ${group.name}`}
+                title={`Payout Slot #${payout.payout_sequence} â€” ${group.name}`}
             />
 
             <PageContainer>
@@ -145,8 +144,6 @@ export default function PayoutShow({
                         </>
                     }
                 />
-
-                <GroupNavigation groupId={group.id} />
 
                 <Card>
                     <CardContent className="overflow-x-auto py-4">
@@ -237,7 +234,7 @@ export default function PayoutShow({
 
                                 {canDisburse && (
                                     <Button
-                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="bg-brand-600 text-white hover:bg-brand-700"
                                         onClick={() =>
                                             setDisbursingPayout(payout)
                                         }
@@ -264,8 +261,8 @@ export default function PayoutShow({
                                 !isSuperAdmin && (
                                     <p className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
                                         <ShieldAlert className="size-3.5" />
-                                        You requested this payout — another user
-                                        must approve it.
+                                        You requested this payout â€” another
+                                        user must approve it.
                                     </p>
                                 )}
                             {payout.status === 'approved' &&
@@ -273,8 +270,8 @@ export default function PayoutShow({
                                 !isSuperAdmin && (
                                     <p className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
                                         <ShieldAlert className="size-3.5" />
-                                        You approved this payout — another user
-                                        must disburse it.
+                                        You approved this payout â€” another
+                                        user must disburse it.
                                     </p>
                                 )}
                         </CardContent>

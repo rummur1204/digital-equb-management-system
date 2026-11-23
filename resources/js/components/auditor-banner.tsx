@@ -13,9 +13,12 @@ export function AuditorBanner() {
             <div className="flex items-center gap-2 text-xs font-medium">
                 <Eye className="size-4 shrink-0 text-emerald-600" />
                 <span>
-                    <span className="font-semibold text-foreground">Read-only auditor mode:</span>{' '}
+                    <span className="font-semibold text-foreground">
+                        Read-only auditor mode:
+                    </span>{' '}
                     <span className="text-muted-foreground">
-                        Auditor accounts can review records but cannot create, approve, or modify them.
+                        Auditor accounts can review records but cannot create,
+                        approve, or modify them.
                     </span>
                 </span>
             </div>

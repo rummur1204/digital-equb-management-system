@@ -3,11 +3,11 @@
 namespace App\Http\Requests\Groups;
 
 use App\Enums\ContributionFrequency;
+use App\Enums\GroupVisibility;
 use App\Enums\InitialDepositTreatment;
 use App\Enums\MembershipMode;
 use App\Enums\PayoutCommencementRule;
 use App\Enums\RotationMethod;
-use App\Enums\GroupVisibility;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 

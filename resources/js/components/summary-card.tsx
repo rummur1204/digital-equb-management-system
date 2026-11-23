@@ -1,32 +1,20 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type Tone = 'default' | 'emerald' | 'blue' | 'amber' | 'red' | 'violet';
+type Tone = 'brand' | 'neutral' | 'danger';
 
 const TONES: Record<Tone, { icon: string; tile: string }> = {
-    default: {
-        icon: 'text-emerald-700 dark:text-emerald-400',
-        tile: 'bg-emerald-500/10 ring-emerald-500/20',
+    brand: {
+        icon: 'text-brand-700 dark:text-brand-300',
+        tile: 'bg-brand-50 text-brand-700 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20',
     },
-    emerald: {
-        icon: 'text-emerald-700 dark:text-emerald-400',
-        tile: 'bg-emerald-500/10 ring-emerald-500/20',
+    neutral: {
+        icon: 'text-foreground',
+        tile: 'bg-foreground/5 text-foreground ring-foreground/10',
     },
-    blue: {
-        icon: 'text-blue-700 dark:text-blue-400',
-        tile: 'bg-blue-500/10 ring-blue-500/20',
-    },
-    amber: {
-        icon: 'text-slate-700 dark:text-slate-300',
-        tile: 'bg-slate-500/10 ring-slate-500/20',
-    },
-    red: {
-        icon: 'text-rose-700 dark:text-rose-400',
-        tile: 'bg-rose-500/10 ring-rose-500/20',
-    },
-    violet: {
-        icon: 'text-purple-700 dark:text-purple-400',
-        tile: 'bg-purple-500/10 ring-purple-500/20',
+    danger: {
+        icon: 'text-red-700 dark:text-red-400',
+        tile: 'bg-red-50 text-red-700 ring-red-100 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20',
     },
 };
 
@@ -35,7 +23,7 @@ export function SummaryCard({
     value,
     hint,
     icon: Icon,
-    tone = 'default',
+    tone = 'neutral',
     className,
 }: {
     label: string;
@@ -50,15 +38,15 @@ export function SummaryCard({
     return (
         <div
             className={cn(
-                'group relative flex items-start justify-between gap-4 rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:shadow-md hover:border-emerald-500/30',
+                'group relative flex items-start justify-between gap-4 rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-colors hover:border-brand-200 hover:shadow-md dark:hover:border-brand-500/30',
                 className,
             )}
         >
-            <div className="min-w-0 space-y-1.5 flex-1">
+            <div className="min-w-0 flex-1 space-y-1.5">
                 <p className="truncate text-xs font-medium tracking-wider text-muted-foreground uppercase">
                     {label}
                 </p>
-                <p className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl text-foreground">
+                <p className="text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
                     {value}
                 </p>
                 {hint && (

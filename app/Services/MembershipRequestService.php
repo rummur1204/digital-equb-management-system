@@ -2,10 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\GroupStatus;
-use App\Enums\GroupVisibility;
 use App\Enums\MembershipMode;
-use App\Enums\MembershipStatus;
 use App\Models\EqubGroup;
 use App\Models\MembershipRequest;
 use App\Models\User;
@@ -54,7 +51,7 @@ class MembershipRequestService
             ]);
         }
 
-        if (! in_array($group->status, [GroupStatus::Registration, GroupStatus::DepositStage, GroupStatus::Active], true)) {
+        if (! in_array($group->status, EqubGroup::joinableStatuses(), true)) {
             throw ValidationException::withMessages([
                 'code' => 'This group is not accepting new members.',
             ]);
@@ -133,7 +130,7 @@ class MembershipRequestService
 
     private function createRequest(EqubGroup $group, User $user, ?string $notes): MembershipRequest
     {
-        if (! in_array($group->status, [GroupStatus::Registration, GroupStatus::DepositStage, GroupStatus::Active], true)) {
+        if (! in_array($group->status, EqubGroup::joinableStatuses(), true)) {
             throw ValidationException::withMessages([
                 'group' => 'This group is not accepting new members.',
             ]);

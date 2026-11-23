@@ -1,4 +1,4 @@
-import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import {
     ArrowUpRight,
     CheckCircle2,
@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import React, { useState } from 'react';
 import { DisbursePayoutModal } from '@/components/disburse-payout-modal';
-import { GroupNavigation } from '@/components/group-navigation';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { SummaryCard } from '@/components/summary-card';
@@ -83,11 +82,9 @@ export default function PayoutsIndex({
 
     return (
         <>
-            <Head title={`${t('payouts.title')} — ${group.name}`} />
+            <Head title={`${t('payouts.title')} â€” ${group.name}`} />
 
             <PageContainer>
-                <GroupNavigation groupId={group.id} />
-
                 <PageHeader
                     title={t('payouts.rotationDisbursement')}
                     description={t('payouts.subtitle')}
@@ -97,7 +94,7 @@ export default function PayoutsIndex({
                         can('payouts.schedule') ? (
                             <Button
                                 onClick={handleScheduleRotation}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-brand-600 text-white hover:bg-brand-700"
                                 size="sm"
                             >
                                 <Play className="mr-1.5 h-4 w-4" />
@@ -130,7 +127,7 @@ export default function PayoutsIndex({
                             <Button
                                 size="sm"
                                 onClick={handleScheduleRotation}
-                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                className="bg-brand-600 text-white hover:bg-brand-700"
                             >
                                 <Play className="mr-1 h-3.5 w-3.5" />
                                 {t('payouts.generateSchedule')}
@@ -194,7 +191,7 @@ export default function PayoutsIndex({
                                 {canCommence && can('payouts.schedule') && (
                                     <Button
                                         onClick={handleScheduleRotation}
-                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="bg-brand-600 text-white hover:bg-brand-700"
                                     >
                                         <Play className="mr-1.5 h-4 w-4" />
                                         {t('payouts.generateSchedule')}
@@ -289,7 +286,7 @@ export default function PayoutsIndex({
                                                     <td className="px-4 py-3 text-xs">
                                                         {payout.disbursed_on ??
                                                             payout.scheduled_on ??
-                                                            '—'}
+                                                            'â€”'}
                                                     </td>
                                                     <td className="px-4 py-3">
                                                         {payout.status ===
@@ -298,7 +295,7 @@ export default function PayoutsIndex({
                                                                 {t(
                                                                     'payouts.completed',
                                                                 )}{' '}
-                                                                ✓
+                                                                âœ“
                                                             </Badge>
                                                         ) : payout.status ===
                                                           'disbursed' ? (

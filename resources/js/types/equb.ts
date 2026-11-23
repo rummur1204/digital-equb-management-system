@@ -134,7 +134,6 @@ export type EqubGroupRule = {
     late_penalty_fixed_amount: string;
     late_penalty_daily_rate: string;
     late_penalty_grace_days: number;
-    withdrawal_refund_treatment: string;
     terms_and_conditions: string | null;
     is_active: boolean;
     version: number;
@@ -198,7 +197,9 @@ export type MembershipRequest = {
     updated_at: string;
     // Relations (optional)
     group?: EqubGroup;
-    member_profile?: MemberProfile & { user?: { id: number; name: string } | null };
+    member_profile?: MemberProfile & {
+        user?: { id: number; name: string } | null;
+    };
 };
 
 // ---------------------------------------------------------------------------
@@ -209,30 +210,6 @@ export type MemberColorStatus = {
     color_label: string;
     is_overdue: boolean;
     overdue_periods: number;
-};
-
-export const GROUP_STATUS_LABELS: Record<GroupStatus, string> = {
-    draft: 'Draft',
-    registration: 'Registration',
-    deposit_stage: 'Deposit Stage',
-    active: 'Active',
-    completed: 'Completed',
-    suspended: 'Suspended',
-    cancelled: 'Cancelled',
-};
-
-export const KYC_STATUS_LABELS: Record<KycStatus, string> = {
-    unverified: 'Unverified',
-    pending: 'Pending Review',
-    verified: 'Verified',
-    rejected: 'Rejected',
-};
-
-export const MEMBER_STATUS_LABELS: Record<MemberStatus, string> = {
-    active: 'Active',
-    inactive: 'Inactive',
-    suspended: 'Suspended',
-    blacklisted: 'Blacklisted',
 };
 
 export const GROUP_ROLE_LABELS: Record<GroupRole, string> = {
@@ -507,50 +484,4 @@ export type LotteryDraw = {
     conducted_by_user?: { id: number; name: string } | null;
     participants?: LotteryDrawParticipant[];
     payouts?: Payout[];
-};
-
-// ---------------------------------------------------------------------------
-// Self-service: member governance
-// ---------------------------------------------------------------------------
-export type GroupDecisionStatus = 'open' | 'passed' | 'failed' | 'cancelled';
-export type GroupDecisionType = 'general' | 'rule_change';
-export type VoteChoice = 'approve' | 'reject' | 'abstain';
-
-export type GroupDecisionVote = {
-    id: number;
-    group_decision_id: number;
-    user_id: number;
-    vote: VoteChoice;
-    voted_at: string;
-    user?: { id: number; name: string } | null;
-};
-
-export type GroupDecision = {
-    id: number;
-    equb_group_id: number;
-    title: string;
-    description: string | null;
-    type: GroupDecisionType;
-    decision_payload: Record<string, unknown> | null;
-    status: GroupDecisionStatus;
-    closes_at: string;
-    closed_at: string | null;
-    closed_by_user_id: number | null;
-    approves_count: number;
-    rejects_count: number;
-    abstains_count: number;
-    created_at: string;
-    updated_at: string;
-    // Relations (optional)
-    group?: EqubGroup;
-    created_by?: { id: number; name: string } | null;
-    closed_by?: { id: number; name: string } | null;
-    votes?: GroupDecisionVote[];
-};
-
-export type GovernanceMembership = {
-    id: number;
-    membership_number: string;
-    status: MembershipStatus;
-    role: GroupRole;
 };

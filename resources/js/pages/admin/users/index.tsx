@@ -1,6 +1,7 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { Eye, Pencil, RotateCcw, Trash2, UserPlus } from 'lucide-react';
 import type { FormEvent } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DataTable } from '@/components/data-table';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -11,22 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formString } from '@/lib/form-data';
 import type { Paginated } from '@/types';
-
-type ManagedUser = {
-    id: number;
-    name: string;
-    email: string;
-    phone: string | null;
-    status: string;
-    status_label: string;
-    roles: string[];
-    email_verified_at: string | null;
-    last_login_at: string | null;
-    must_change_password: boolean;
-    is_super_admin: boolean;
-    is_auditor: boolean;
-    is_self: boolean;
-};
+import type { ManagedUser } from '@/types/admin';
 
 type Props = {
     users: Paginated<ManagedUser>;
@@ -34,10 +20,12 @@ type Props = {
         search: string;
         status: string;
         role: string;
+        trashed: string;
     };
     roles: string[];
     statuses: { value: string; label: string }[];
     canCreate: boolean;
+    canRestore: boolean;
 };
 
 function formatDateTime(value: string | null): string {
@@ -54,6 +42,7 @@ export default function UsersIndex({
     roles,
     statuses,
     canCreate,
+    canRestore,
 }: Props) {
     const applyFilters = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -65,6 +54,7 @@ export default function UsersIndex({
                 search: formString(form.get('search')),
                 status: formString(form.get('status')),
                 role: formString(form.get('role')),
+                trashed: formString(form.get('trashed')),
             },
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -81,7 +71,7 @@ export default function UsersIndex({
             <PageContainer>
                 <PageHeader
                     title="Users"
-                    description="Provision staff accounts, assign roles, and manage access. Accounts are deactivated, never deleted."
+                    description="Create, review, update, and archive staff accounts. Archived accounts keep their audit and financial history."
                     actions={
                         canCreate ? (
                             <Button asChild>
@@ -96,7 +86,7 @@ export default function UsersIndex({
 
                 <form
                     onSubmit={applyFilters}
-                    className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-4"
+                    className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-5"
                 >
                     <Input
                         name="search"
@@ -129,6 +119,18 @@ export default function UsersIndex({
                                 {role}
                             </option>
                         ))}
+                    </select>
+                    <select
+                        name="trashed"
+                        defaultValue={filters.trashed}
+                        aria-label="Filter by record state"
+                        className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                    >
+                        <option value="active">Active records</option>
+                        {canRestore && (
+                            <option value="archived">Archived</option>
+                        )}
+                        <option value="all">All records</option>
                     </select>
                     <div className="flex items-center gap-2">
                         <Button type="submit" variant="secondary">
@@ -168,6 +170,12 @@ export default function UsersIndex({
                                         {user.email}
                                         {user.phone ? ` · ${user.phone}` : ''}
                                     </div>
+                                    {user.trashed && (
+                                        <div className="text-xs text-muted-foreground">
+                                            Archived{' '}
+                                            {formatDateTime(user.deleted_at)}
+                                        </div>
+                                    )}
                                 </div>
                             ),
                         },
@@ -198,10 +206,16 @@ export default function UsersIndex({
                             header: 'Status',
                             render: (user) => (
                                 <div className="space-y-1">
-                                    <StatusBadge
-                                        status={user.status}
-                                        label={user.status_label}
-                                    />
+                                    {user.trashed ? (
+                                        <Badge variant="outline">
+                                            Archived
+                                        </Badge>
+                                    ) : (
+                                        <StatusBadge
+                                            status={user.status}
+                                            label={user.status_label}
+                                        />
+                                    )}
                                     {user.must_change_password && (
                                         <div className="text-xs text-muted-foreground">
                                             Password change pending
@@ -230,11 +244,87 @@ export default function UsersIndex({
                             className: 'text-right',
                             cellClassName: 'text-right',
                             render: (user) => (
-                                <Button asChild size="sm" variant="outline">
-                                    <Link href={`/admin/users/${user.id}/edit`}>
-                                        Open
-                                    </Link>
-                                </Button>
+                                <div className="flex flex-wrap justify-end gap-1.5">
+                                    {user.trashed ? (
+                                        user.can_restore && canRestore ? (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() =>
+                                                    router.post(
+                                                        `/admin/users/${user.id}/restore`,
+                                                        {},
+                                                        {
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                <RotateCcw />
+                                                Restore
+                                            </Button>
+                                        ) : null
+                                    ) : (
+                                        <>
+                                            {user.can_view && (
+                                                <Button
+                                                    asChild
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    className="size-8"
+                                                    aria-label={`View ${user.name}`}
+                                                >
+                                                    <Link
+                                                        href={`/admin/users/${user.id}`}
+                                                    >
+                                                        <Eye />
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                            {user.can_update && (
+                                                <Button
+                                                    asChild
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    className="size-8"
+                                                    aria-label={`Edit ${user.name}`}
+                                                >
+                                                    <Link
+                                                        href={`/admin/users/${user.id}/edit`}
+                                                    >
+                                                        <Pencil />
+                                                    </Link>
+                                                </Button>
+                                            )}
+                                            {user.can_delete && (
+                                                <ConfirmDialog
+                                                    trigger={
+                                                        <Button
+                                                            type="button"
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="size-8 text-destructive hover:text-destructive"
+                                                            aria-label={`Archive ${user.name}`}
+                                                        >
+                                                            <Trash2 />
+                                                        </Button>
+                                                    }
+                                                    title={`Archive ${user.name}?`}
+                                                    description="The account will be deactivated and hidden from active records. Audit and financial history are preserved, and an administrator can restore it later."
+                                                    confirmLabel="Archive account"
+                                                    onConfirm={() =>
+                                                        router.delete(
+                                                            `/admin/users/${user.id}`,
+                                                            {
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                />
+                                            )}
+                                        </>
+                                    )}
+                                </div>
                             ),
                         },
                     ]}

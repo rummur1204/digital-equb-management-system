@@ -62,14 +62,23 @@ class UserPolicy
             && $this->mayManage($actor, $target);
     }
 
+    /**
+     * Archive an account. The user row and its financial references remain.
+     */
     public function delete(User $actor, User $target): bool
     {
-        return false;
+        return $actor->can('users.delete')
+            && ! $actor->is($target)
+            && ! $target->trashed()
+            && $this->mayManage($actor, $target)
+            && ! $target->isLastSuperAdmin();
     }
 
     public function restore(User $actor, User $target): bool
     {
-        return false;
+        return $actor->can('users.restore')
+            && $target->trashed()
+            && $this->mayManage($actor, $target);
     }
 
     public function forceDelete(User $actor, User $target): bool
@@ -80,11 +89,5 @@ class UserPolicy
     private function mayManage(User $actor, User $target): bool
     {
         return $actor->isSuperAdmin() || ! $target->hasRole('super-admin');
-    }
-
-    private function isLastSuperAdmin(User $target): bool
-    {
-        return $target->hasRole('super-admin')
-            && User::role('super-admin')->count() <= 1;
     }
 }

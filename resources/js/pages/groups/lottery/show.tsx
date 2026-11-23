@@ -1,4 +1,4 @@
-import { Head, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, setLayoutProps } from '@inertiajs/react';
 import {
     Award,
     CheckCircle2,
@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { DataTable } from '@/components/data-table';
 import { DetailItem, DetailList } from '@/components/detail-list';
-import { GroupNavigation } from '@/components/group-navigation';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
@@ -49,7 +48,7 @@ export default function LotteryShow({ group, draw }: Props) {
     return (
         <>
             <Head
-                title={`Lottery Draw #${draw.payout_sequence} — ${group.name}`}
+                title={`Lottery Draw #${draw.payout_sequence} â€” ${group.name}`}
             />
 
             <PageContainer>
@@ -62,8 +61,6 @@ export default function LotteryShow({ group, draw }: Props) {
                     backLabel="All lottery draws"
                     actions={<StatusBadge status={draw.status} />}
                 />
-
-                <GroupNavigation groupId={group.id} />
 
                 <div className="grid gap-5 lg:grid-cols-3">
                     <Card className="border-emerald-300/70 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/20">
@@ -87,7 +84,7 @@ export default function LotteryShow({ group, draw }: Props) {
                                     </p>
                                     <p className="font-mono text-xs text-muted-foreground">
                                         {draw.winning_membership
-                                            ?.membership_number ?? '—'}
+                                            ?.membership_number ?? 'â€”'}
                                     </p>
                                 </div>
                             </div>
@@ -140,7 +137,7 @@ export default function LotteryShow({ group, draw }: Props) {
                     <Card className="lg:col-span-3">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base">
-                                <Hash className="size-4 text-violet-600" />
+                                <Hash className="size-4 text-brand-600" />
                                 Cryptographic audit evidence
                             </CardTitle>
                             <CardDescription>
@@ -154,7 +151,7 @@ export default function LotteryShow({ group, draw }: Props) {
                                     Result hash (SHA-256)
                                 </p>
                                 <p className="font-mono text-xs break-all">
-                                    {draw.result_hash ?? '—'}
+                                    {draw.result_hash ?? 'â€”'}
                                 </p>
                             </div>
                             {draw.random_seed && (
@@ -229,7 +226,7 @@ export default function LotteryShow({ group, draw }: Props) {
                                     render: (p) => (
                                         <span className="font-mono text-xs">
                                             {p.membership?.membership_number ??
-                                                '—'}
+                                                'â€”'}
                                         </span>
                                     ),
                                 },
@@ -256,7 +253,7 @@ export default function LotteryShow({ group, draw }: Props) {
                                     mobileLabel: 'Reason',
                                     render: (p) => (
                                         <span className="text-xs text-muted-foreground">
-                                            {p.exclusion_reason ?? '—'}
+                                            {p.exclusion_reason ?? 'â€”'}
                                         </span>
                                     ),
                                 },

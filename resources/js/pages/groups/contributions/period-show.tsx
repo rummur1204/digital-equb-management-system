@@ -1,4 +1,4 @@
-import { Head, router, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, router, setLayoutProps } from '@inertiajs/react';
 import {
     Award,
     CheckCircle2,
@@ -14,7 +14,6 @@ import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { DataTable } from '@/components/data-table';
 import { EmptyState } from '@/components/empty-state';
-import { GroupNavigation } from '@/components/group-navigation';
 import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
@@ -100,7 +99,7 @@ function RecordPaymentDialog({
                         Record contribution
                     </DialogTitle>
                     <DialogDescription>
-                        {obligation.member_profile?.full_name} · Due{' '}
+                        {obligation.member_profile?.full_name} Â· Due{' '}
                         {formatEtb(obligation.amount_due)}
                     </DialogDescription>
                 </DialogHeader>
@@ -138,7 +137,7 @@ function RecordPaymentDialog({
                         </Label>
                         <Input
                             id="c-ref"
-                            placeholder="e.g. FT2608… or Telebirr ID"
+                            placeholder="e.g. FT2608â€¦ or Telebirr ID"
                             value={reference}
                             onChange={(e) => setReference(e.target.value)}
                         />
@@ -174,9 +173,9 @@ function RecordPaymentDialog({
                         <Button
                             type="submit"
                             disabled={submitting}
-                            className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            className="bg-brand-600 text-white hover:bg-brand-700"
                         >
-                            {submitting ? 'Recording…' : 'Record payment'}
+                            {submitting ? 'Recordingâ€¦' : 'Record payment'}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -224,9 +223,9 @@ function VerifyPaymentDialog({
                         Verify contribution
                     </DialogTitle>
                     <DialogDescription>
-                        {formatEtb(payment.amount)} ·{' '}
+                        {formatEtb(payment.amount)} Â·{' '}
                         {payment.method?.replace('_', ' ')}
-                        {payment.reference && ` · Ref: ${payment.reference}`}
+                        {payment.reference && ` Â· Ref: ${payment.reference}`}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -287,12 +286,12 @@ function VerifyPaymentDialog({
                             disabled={submitting}
                             className={
                                 decision === 'verified'
-                                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                                    ? 'bg-brand-600 text-white hover:bg-brand-700'
                                     : 'bg-red-600 text-white hover:bg-red-700'
                             }
                         >
                             {submitting
-                                ? 'Saving…'
+                                ? 'Savingâ€¦'
                                 : decision === 'verified'
                                   ? 'Confirm verification'
                                   : 'Confirm rejection'}
@@ -351,13 +350,13 @@ export default function ContributionPeriodShow({
 
     return (
         <>
-            <Head title={`${period.label} — ${group.name}`} />
+            <Head title={`${period.label} â€” ${group.name}`} />
 
             <PageContainer>
                 <PageHeader
                     eyebrow="Contributions"
                     title={period.label}
-                    description={`${formatEtb(period.amount_due_snapshot)} per member · Due ${period.due_on}`}
+                    description={`${formatEtb(period.amount_due_snapshot)} per member Â· Due ${period.due_on}`}
                     icon={DollarSign}
                     backHref={`/groups/${group.id}/contributions`}
                     backLabel="All contribution periods"
@@ -369,7 +368,7 @@ export default function ContributionPeriodShow({
                                     <Button
                                         onClick={handleGenerateObligations}
                                         size="sm"
-                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="bg-brand-600 text-white hover:bg-brand-700"
                                     >
                                         <Play className="size-4" />
                                         Generate obligations
@@ -379,36 +378,34 @@ export default function ContributionPeriodShow({
                     }
                 />
 
-                <GroupNavigation groupId={group.id} />
-
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <SummaryCard
                         label="Verified"
                         value={verifiedCount}
                         hint="Payments confirmed"
                         icon={CheckCircle2}
-                        tone="emerald"
+                        tone="brand"
                     />
                     <SummaryCard
                         label="Under review"
                         value={submittedCount}
                         hint="Awaiting verification"
                         icon={Clock}
-                        tone="blue"
+                        tone="neutral"
                     />
                     <SummaryCard
                         label="Pending / overdue"
                         value={pendingCount}
                         hint="Not yet paid"
                         icon={DollarSign}
-                        tone="amber"
+                        tone="neutral"
                     />
                     <SummaryCard
                         label="Pot collected"
                         value={formatEtb(potCollected)}
                         hint="From verified payments only"
                         icon={Award}
-                        tone="violet"
+                        tone="neutral"
                     />
                 </div>
 
@@ -449,7 +446,7 @@ export default function ContributionPeriodShow({
                                                     handleGenerateObligations
                                                 }
                                                 size="sm"
-                                                className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                                className="bg-brand-600 text-white hover:bg-brand-700"
                                             >
                                                 <Play className="size-4" />
                                                 Generate obligations
@@ -467,7 +464,7 @@ export default function ContributionPeriodShow({
                                         <div>
                                             <div className="text-sm font-semibold">
                                                 {o.member_profile?.full_name ??
-                                                    '—'}
+                                                    'â€”'}
                                             </div>
                                             <div className="font-mono text-xs text-muted-foreground">
                                                 {
@@ -528,7 +525,7 @@ export default function ContributionPeriodShow({
                                         if (!payment) {
                                             return (
                                                 <span className="text-xs text-muted-foreground">
-                                                    —
+                                                    â€”
                                                 </span>
                                             );
                                         }
@@ -549,7 +546,7 @@ export default function ContributionPeriodShow({
                                                 <div className="text-[11px] text-muted-foreground">
                                                     {payment.submitted_by
                                                         ?.name ?? 'Staff'}{' '}
-                                                    · {payment.paid_on}
+                                                    Â· {payment.paid_on}
                                                 </div>
                                             </div>
                                         );
@@ -596,7 +593,7 @@ export default function ContributionPeriodShow({
                                                 {canVerify && payment && (
                                                     <Button
                                                         size="sm"
-                                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                                        className="bg-brand-600 text-white hover:bg-brand-700"
                                                         onClick={() =>
                                                             setVerifyingPayment(
                                                                 payment,

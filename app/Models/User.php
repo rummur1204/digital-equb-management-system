@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UserStatus;
+use App\Support\PermissionCatalog;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -30,6 +32,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $last_login_at
  * @property Carbon|null $deactivated_at
  * @property string|null $deactivation_reason
+ * @property Carbon|null $deleted_at
  * @property bool $must_change_password
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -43,7 +46,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, SoftDeletes, TwoFactorAuthenticatable;
 
     /**
      * The model's default attribute values.
@@ -67,6 +70,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'status' => UserStatus::class,
             'last_login_at' => 'datetime',
             'deactivated_at' => 'datetime',
+            'deleted_at' => 'datetime',
             'must_change_password' => 'boolean',
             /* @chisel-2fa */
             'two_factor_confirmed_at' => 'datetime',
@@ -146,6 +150,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Whether this is the only non-archived super-administrator account.
+     */
+    public function isLastSuperAdmin(): bool
+    {
+        return $this->hasRole('super-admin')
+            && self::role('super-admin')->count() <= 1;
+    }
+
+    /**
      * Active staff assignments to an Equb group.
      *
      * @return HasMany<EqubGroupUser, $this>
@@ -180,6 +193,49 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->where('equb_group_id', $equbGroupId)
             ->where('is_active', true)
             ->exists();
+    }
+
+    /**
+     * Whether the user holds a permission globally or through an active
+     * group-scoped staff role. This is the single check used by both the
+     * group.permission middleware and self-service Form Requests, so a
+     * group creator with no global staff role can operate their own group.
+     */
+    public function hasGroupPermission(EqubGroup $group, string $permission): bool
+    {
+        if ($this->isSuperAdmin() || $this->can($permission)) {
+            return true;
+        }
+
+        $role = $this->groupAssignments()
+            ->where('equb_group_id', $group->id)
+            ->where('is_active', true)
+            ->limit(1)
+            ->value('role');
+
+        return $role !== null
+            && in_array($permission, PermissionCatalog::ROLE_PERMISSIONS[$role] ?? [], true);
+    }
+
+    /**
+     * All permission names effective for this user inside a group: global
+     * grants plus the grants attached to their active group-scoped role.
+     * Used by the UI to show only actions the backend will actually allow.
+     *
+     * @return array<int, string>
+     */
+    public function groupPermissionNames(EqubGroup $group): array
+    {
+        $role = $this->groupAssignments()
+            ->where('equb_group_id', $group->id)
+            ->where('is_active', true)
+            ->limit(1)
+            ->value('role');
+
+        return array_values(array_unique(array_merge(
+            $this->getAllPermissions()->pluck('name')->all(),
+            PermissionCatalog::ROLE_PERMISSIONS[$role] ?? [],
+        )));
     }
 
     /**

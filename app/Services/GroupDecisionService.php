@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\GroupDecisionStatus;
 use App\Enums\GroupDecisionType;
-use App\Enums\GroupStatus;
 use App\Enums\MembershipStatus;
 use App\Models\EqubGroup;
 use App\Models\GroupDecision;
@@ -61,7 +60,7 @@ class GroupDecisionService
     /**
      * Record an active member's vote on an open decision (one per member).
      *
-     * @param 'approve'|'reject'|'abstain' $vote
+     * @param  'approve'|'reject'|'abstain'  $vote
      */
     public function castVote(GroupDecision $decision, User $user, string $vote): GroupDecisionVote
     {
@@ -175,7 +174,7 @@ class GroupDecisionService
     private function closeWithTallies(GroupDecision $decision, ?User $actor): GroupDecision
     {
         $tallies = $decision->votes()
-            ->selectRaw("vote, count(*) as total")
+            ->selectRaw('vote, count(*) as total')
             ->groupBy('vote')
             ->pluck('total', 'vote');
 

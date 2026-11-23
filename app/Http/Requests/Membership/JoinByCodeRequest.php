@@ -14,7 +14,7 @@ class JoinByCodeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:32'],
+            'invite_code' => ['required', 'string', 'max:32'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }

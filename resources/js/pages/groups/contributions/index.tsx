@@ -1,21 +1,8 @@
-import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import {
-    Award,
-    Calendar,
-    CircleCheckBig,
-    CircleX,
-    Play,
-    Shield,
-    TriangleAlert,
-} from 'lucide-react';
+﻿import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Calendar, Play, Shield } from 'lucide-react';
 import React from 'react';
-import { DataTable } from '@/components/data-table';
-import { GroupNavigation } from '@/components/group-navigation';
-import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
-import { StatusBadge } from '@/components/status-badge';
-import { SummaryCard } from '@/components/summary-card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,11 +46,9 @@ export default function ContributionsIndex({
 
     return (
         <>
-            <Head title={`${t('contributions.title')} — ${group.name}`} />
+            <Head title={`${t('contributions.title')} â€” ${group.name}`} />
 
             <PageContainer>
-                <GroupNavigation groupId={group.id} />
-
                 <PageHeader
                     title={t('contributions.title')}
                     description={t('contributions.subtitle')}
@@ -81,7 +66,7 @@ export default function ContributionsIndex({
                                 can('contributions.generate') && (
                                     <Button
                                         onClick={handleGeneratePeriods}
-                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="bg-brand-600 text-white hover:bg-brand-700"
                                         size="sm"
                                     >
                                         <Play className="mr-1.5 h-4 w-4" />
@@ -94,7 +79,7 @@ export default function ContributionsIndex({
 
                 {/* Member Status Overview Cards */}
                 <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:shadow-md hover:border-emerald-500/30">
+                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:border-emerald-500/30 hover:shadow-md">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                 {t('contributions.greenStatus')}
@@ -104,7 +89,7 @@ export default function ContributionsIndex({
                                 {t('contributions.eligible')}
                             </span>
                         </div>
-                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
+                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
                             {statusBoard.green}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -112,7 +97,7 @@ export default function ContributionsIndex({
                         </p>
                     </div>
 
-                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:shadow-md hover:border-rose-500/30">
+                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:border-rose-500/30 hover:shadow-md">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                 {t('contributions.redStatus')}
@@ -122,7 +107,7 @@ export default function ContributionsIndex({
                                 {t('contributions.ineligible')}
                             </span>
                         </div>
-                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
+                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
                             {statusBoard.red}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -130,7 +115,7 @@ export default function ContributionsIndex({
                         </p>
                     </div>
 
-                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:shadow-md hover:border-blue-500/30">
+                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:border-blue-500/30 hover:shadow-md">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                 {t('contributions.blueStatus')}
@@ -140,7 +125,7 @@ export default function ContributionsIndex({
                                 {t('contributions.recipient')}
                             </span>
                         </div>
-                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
+                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
                             {statusBoard.blue}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -148,7 +133,7 @@ export default function ContributionsIndex({
                         </p>
                     </div>
 
-                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:shadow-md hover:border-amber-500/30">
+                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:border-amber-500/30 hover:shadow-md">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                                 {t('contributions.overdueWarning')}
@@ -158,7 +143,7 @@ export default function ContributionsIndex({
                                 {t('contributions.overdue')}
                             </span>
                         </div>
-                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl tabular-nums">
+                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
                             {statusBoard.overdue}
                         </div>
                         <p className="mt-1 text-xs text-muted-foreground">
@@ -198,7 +183,7 @@ export default function ContributionsIndex({
                                 {can('contributions.generate') && (
                                     <Button
                                         onClick={handleGeneratePeriods}
-                                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                                        className="bg-brand-600 text-white hover:bg-brand-700"
                                     >
                                         <Play className="mr-1.5 h-4 w-4" />
                                         {t('contributions.generatePeriods')}

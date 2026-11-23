@@ -1,4 +1,4 @@
-import { Head, router, setLayoutProps } from '@inertiajs/react';
+﻿import { Head, router, setLayoutProps } from '@inertiajs/react';
 import {
     AlertTriangle,
     BookOpen,
@@ -8,7 +8,6 @@ import {
     TrendingUp,
 } from 'lucide-react';
 
-import { GroupNavigation } from '@/components/group-navigation';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { SummaryCard } from '@/components/summary-card';
@@ -106,10 +105,8 @@ export default function FinanceIndex({
 
     return (
         <>
-            <Head title={`${t('finance.title')} — ${group.name}`} />
+            <Head title={`${t('finance.title')} â€” ${group.name}`} />
             <PageContainer>
-                <GroupNavigation groupId={group.id} />
-
                 <PageHeader
                     title={t('finance.title')}
                     description={t('finance.subtitle')}
@@ -219,12 +216,12 @@ export default function FinanceIndex({
                                         <td className="px-6 py-3 text-right tabular-nums">
                                             {parseFloat(row.debit) > 0
                                                 ? formatMoney(row.debit)
-                                                : '—'}
+                                                : 'â€”'}
                                         </td>
                                         <td className="px-6 py-3 text-right tabular-nums">
                                             {parseFloat(row.credit) > 0
                                                 ? formatMoney(row.credit)
-                                                : '—'}
+                                                : 'â€”'}
                                         </td>
                                     </tr>
                                 ))}
@@ -252,7 +249,7 @@ export default function FinanceIndex({
                                             colSpan={3}
                                             className="px-6 py-2 text-xs font-medium"
                                         >
-                                            ⚠ {t('finance.unbalanced')}
+                                            âš  {t('finance.unbalanced')}
                                         </td>
                                         <td
                                             colSpan={2}
@@ -315,7 +312,7 @@ export default function FinanceIndex({
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {sourceLabel(entry.source_type)}{' '}
-                                                •{' '}
+                                                â€¢{' '}
                                                 {new Date(
                                                     entry.entry_date,
                                                 ).toLocaleDateString()}
@@ -348,7 +345,7 @@ export default function FinanceIndex({
                                                             <td className="px-3 py-1.5">
                                                                 {line.account
                                                                     ? `${line.account.code} ${line.account.name}`
-                                                                    : '—'}
+                                                                    : 'â€”'}
                                                             </td>
                                                             <td className="px-3 py-1.5 text-right tabular-nums">
                                                                 {parseFloat(

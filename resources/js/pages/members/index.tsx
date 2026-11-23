@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { DataTable } from '@/components/data-table';
 import { Pagination } from '@/components/pagination';
 import { PageContainer } from '@/components/page-container';
-import { QuickMemberModal } from '@/components/quick-member-modal';
+import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { SummaryCard } from '@/components/summary-card';
 import { Button } from '@/components/ui/button';
@@ -21,17 +21,6 @@ type Props = {
         status?: string;
         kyc_status?: string;
     };
-};
-
-const KYC_VARIANT: Record<string, string> = {
-    verified:
-        'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400',
-    pending:
-        'bg-slate-100 text-slate-500 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-400',
-    unverified:
-        'bg-slate-100 text-slate-500 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-400',
-    rejected:
-        'bg-red-50 text-red-600 ring-1 ring-red-200 dark:bg-red-950/30 dark:text-red-400',
 };
 
 export default function MembersIndex({ members, filters }: Props) {
@@ -71,36 +60,24 @@ export default function MembersIndex({ members, filters }: Props) {
             <Head title={`${t('members.title')}`} />
 
             <PageContainer>
-                {/* Header with Quick Member Modal */}
-                <div className="flex flex-col gap-4 border-b pb-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                        <h1 className="text-xl font-semibold tracking-tight">
-                            {t('members.title')}
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            {t('members.centralRegistry')}
-                        </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        {can('members.create') && (
-                            <>
-                                <QuickMemberModal
-                                    trigger={
-                                        <Button className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-700">
-                                            <UserPlus className="mr-1.5 size-4" />
-                                            {t('members.registerMember')}
-                                        </Button>
-                                    }
-                                />
-                                <Button asChild variant="outline" size="sm">
-                                    <Link href="/members/create">
-                                        {t('members.fullForm')}
-                                    </Link>
-                                </Button>
-                            </>
-                        )}
-                    </div>
-                </div>
+                <PageHeader
+                    title={t('members.title')}
+                    description={t('members.centralRegistry')}
+                    icon={Users}
+                    actions={
+                        can('members.create') ? (
+                            <Button
+                                asChild
+                                className="bg-brand-600 text-white shadow-sm hover:bg-brand-700"
+                            >
+                                <Link href="/members/create">
+                                    <UserPlus className="mr-1.5 size-4" />
+                                    {t('members.registerMember')}
+                                </Link>
+                            </Button>
+                        ) : undefined
+                    }
+                />
 
                 {/* KPI Cards */}
                 <div className="grid w-full gap-4 sm:grid-cols-3">
@@ -212,11 +189,7 @@ export default function MembersIndex({ members, filters }: Props) {
                             key: 'kyc',
                             header: t('members.kycDecision'),
                             render: (m) => (
-                                <span
-                                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ${KYC_VARIANT[m.kyc_status] ?? KYC_VARIANT.unverified}`}
-                                >
-                                    {m.kyc_status.replace('_', ' ')}
-                                </span>
+                                <StatusBadge status={m.kyc_status} />
                             ),
                         },
                         {

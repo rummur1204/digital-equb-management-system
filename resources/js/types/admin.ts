@@ -1,0 +1,23 @@
+export type ManagedUser = {
+    id: number;
+    name: string;
+    email: string;
+    phone: string | null;
+    status: string;
+    status_label: string;
+    roles: string[];
+    email_verified_at: string | null;
+    last_login_at: string | null;
+    created_at: string | null;
+    deactivation_reason: string | null;
+    must_change_password: boolean;
+    is_super_admin: boolean;
+    is_auditor: boolean;
+    is_self: boolean;
+    trashed: boolean;
+    deleted_at: string | null;
+    can_view: boolean;
+    can_update: boolean;
+    can_delete: boolean;
+    can_restore: boolean;
+};

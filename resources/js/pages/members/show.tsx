@@ -225,10 +225,10 @@ export default function ShowMember({ member }: Props) {
                         icon={ShieldCheck}
                         tone={
                             member.kyc_status === 'verified'
-                                ? 'emerald'
+                                ? 'brand'
                                 : member.kyc_status === 'rejected'
-                                  ? 'red'
-                                  : 'default'
+                                  ? 'danger'
+                                  : 'neutral'
                         }
                     />
                     <SummaryCard
@@ -236,7 +236,7 @@ export default function ShowMember({ member }: Props) {
                         value={membershipCount}
                         hint={t('nav.equbGroups')}
                         icon={Users}
-                        tone="blue"
+                        tone="neutral"
                     />
                     <SummaryCard
                         label={t('members.accountStatus')}
@@ -249,9 +249,7 @@ export default function ShowMember({ member }: Props) {
                                 : 'No guarantor recorded'
                         }
                         icon={UserCheck}
-                        tone={
-                            member.status === 'active' ? 'emerald' : 'default'
-                        }
+                        tone={member.status === 'active' ? 'brand' : 'neutral'}
                     />
                 </div>
 

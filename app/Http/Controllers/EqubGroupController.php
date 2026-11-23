@@ -2,19 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\GroupDecisionType;
 use App\Enums\GroupRole;
-use App\Enums\GroupStatus;
+use App\Enums\MembershipStatus;
 use App\Http\Requests\Groups\ConfigureRulesRequest;
 use App\Http\Requests\Groups\EnrollMemberRequest;
 use App\Http\Requests\Groups\StoreEqubGroupRequest;
 use App\Models\EqubGroup;
-use App\Models\GroupDecision;
 use App\Models\MemberProfile;
+use App\Models\MembershipRequest;
 use App\Services\EqubGroupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,20 +24,70 @@ class EqubGroupController extends Controller
 
     public function index(Request $request): Response
     {
-        $this->authorize('viewAny', EqubGroup::class);
+        $actor = $request->user();
+        $canManage = $actor !== null && $actor->can('viewAny', EqubGroup::class);
+
+        $filters = [
+            'search' => $request->string('search')->trim()->toString(),
+            'status' => $request->string('status')->trim()->toString(),
+            'frequency' => $request->string('frequency')->trim()->toString(),
+            'min_amount' => $request->string('min_amount')->trim()->toString(),
+            'max_amount' => $request->string('max_amount')->trim()->toString(),
+            'location' => $request->string('location')->trim()->toString(),
+            'max_size' => $request->string('max_size')->trim()->toString(),
+            'has_slots' => $request->boolean('has_slots') ? '1' : '',
+        ];
 
         $groups = EqubGroup::query()
-            ->search($request->input('search'))
-            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->input('status')))
+            ->when(! $canManage, fn ($query) => $query->discoverable())
+            ->search($filters['search'])
+            ->when(
+                $canManage && $filters['status'] !== '',
+                fn ($query) => $query->where('status', $filters['status']),
+            )
+            ->when($filters['frequency'] !== '', fn ($query) => $query->whereHas(
+                'activeRule',
+                fn ($rule) => $rule->where('contribution_frequency', $filters['frequency']),
+            ))
+            ->when($filters['min_amount'] !== '', fn ($query) => $query->whereHas(
+                'activeRule',
+                fn ($rule) => $rule->where('contribution_amount', '>=', (float) $filters['min_amount']),
+            ))
+            ->when($filters['max_amount'] !== '', fn ($query) => $query->whereHas(
+                'activeRule',
+                fn ($rule) => $rule->where('contribution_amount', '<=', (float) $filters['max_amount']),
+            ))
+            ->when($filters['location'] !== '', fn ($query) => $query->where(
+                'location',
+                'like',
+                '%'.$filters['location'].'%',
+            ))
+            ->when($filters['max_size'] !== '', fn ($query) => $query->where(
+                'max_members',
+                '<=',
+                (int) $filters['max_size'],
+            ))
+            ->when($filters['has_slots'] === '1', fn ($query) => $query->whereRaw(
+                '(SELECT COUNT(*) FROM equb_memberships em WHERE em.equb_group_id = equb_groups.id AND em.status = ? AND em.deleted_at IS NULL) < equb_groups.max_members',
+                [MembershipStatus::Active->value],
+            ))
             ->with(['activeRule'])
             ->withCount(['memberships', 'activeMemberships'])
-            ->latest('id')
+            ->when($canManage, fn ($query) => $query->latest('id'), fn ($query) => $query->orderBy('name'))
             ->paginate(12)
             ->withQueryString();
 
+        if (! $canManage) {
+            $groups = $groups->through(
+                fn (EqubGroup $group) => $group->makeHidden(['invite_code']),
+            );
+        }
+
         return Inertia::render('groups/index', [
             'groups' => $groups,
-            'filters' => $request->only(['search', 'status']),
+            'filters' => $filters,
+            'canManage' => $canManage,
+            'isAuthenticated' => $actor !== null,
         ]);
     }
 
@@ -62,55 +110,78 @@ class EqubGroupController extends Controller
             ->with('success', "Equb Group '{$group->name}' ({$group->group_code}) created successfully.");
     }
 
-    public function show(EqubGroup $group): Response
+    public function show(Request $request, EqubGroup $group): Response
     {
-        $this->authorize('view', $group);
+        $actor = $request->user();
+        $canManage = $actor !== null && $actor->can('view', $group);
+        $publiclyVisible = $group->isDiscoverable();
 
-        $group->load([
-            'activeRule',
-            'rules.configuredBy',
-            'memberships.memberProfile.primaryIdentification',
-            'staffUsers',
-            'createdBy',
-            'requests' => fn ($q) => $q->where('status', 'pending')->with('memberProfile.user'),
-        ]);
+        abort_unless($canManage || $publiclyVisible, 404);
 
-        $group->loadCount(['memberships', 'activeMemberships']);
+        $group->load(['activeRule']);
+        $myMembershipStatus = null;
+        $availableMembers = [];
+        $groupPermissions = [];
 
-        // Available active members not yet enrolled in this group (for enrollment dialog)
-        $availableMembers = MemberProfile::query()
-            ->where('status', 'active')
-            ->whereDoesntHave('memberships', fn ($q) => $q->where('equb_group_id', $group->id))
-            ->orderBy('first_name')
-            ->limit(50)
-            ->get(['id', 'member_number', 'first_name', 'middle_name', 'last_name', 'phone']);
+        // Current user's relationship to this group (for the self-service
+        // join button): 'active', 'pending', or null.
+        $myProfile = $actor?->memberProfile;
+
+        if ($myProfile) {
+            if ($group->activeMemberships()->where('member_profile_id', $myProfile->id)->exists()) {
+                $myMembershipStatus = 'active';
+            } elseif (MembershipRequest::where('equb_group_id', $group->id)
+                ->where('member_profile_id', $myProfile->id)
+                ->where('status', 'pending')
+                ->exists()
+            ) {
+                $myMembershipStatus = 'pending';
+            }
+        }
+
+        if ($canManage) {
+            $group->load([
+                'rules.configuredBy',
+                'memberships.memberProfile.primaryIdentification',
+                'staffUsers',
+                'createdBy',
+                'requests' => fn ($query) => $query->where('status', 'pending')->with('memberProfile.user'),
+            ]);
+
+            // Available active members not yet enrolled in this group (for enrollment dialog)
+            $availableMembers = MemberProfile::query()
+                ->where('status', 'active')
+                ->whereDoesntHave('memberships', fn ($query) => $query->where('equb_group_id', $group->id))
+                ->orderBy('first_name')
+                ->limit(50)
+                ->get(['id', 'member_number', 'first_name', 'middle_name', 'last_name', 'phone']);
+
+            $groupPermissions = $actor->groupPermissionNames($group);
+        }
+
+        $group->loadCount(['activeMemberships']);
+
+        if (! $canManage) {
+            $group->makeHidden(['invite_code']);
+        }
 
         return Inertia::render('groups/show', [
             'group' => $group,
             'availableMembers' => $availableMembers,
+            'myMembershipStatus' => $myMembershipStatus,
+            'groupPermissions' => $groupPermissions,
+            'canManage' => $canManage,
+            'isAuthenticated' => $actor !== null,
+            'canJoin' => $actor !== null
+                && $publiclyVisible
+                && ! $group->isFull()
+                && $myMembershipStatus === null,
         ]);
     }
 
     public function configureRules(ConfigureRulesRequest $request, EqubGroup $group): RedirectResponse
     {
         $this->authorize('configureRules', $group);
-
-        // Member governance gate: once a group is operating (deposit stage or
-        // active rotation), its rules are immutable unless a passed
-        // `rule_change` decision authorizes the new version.
-        if (in_array($group->status, [GroupStatus::DepositStage, GroupStatus::Active], true)) {
-            $decision = GroupDecision::find($request->validated('decision_id'));
-
-            if (! $decision
-                || $decision->equb_group_id !== $group->id
-                || $decision->type !== GroupDecisionType::RuleChange
-                || ! $decision->isPassed()
-            ) {
-                throw ValidationException::withMessages([
-                    'decision_id' => 'Operating groups require a passed rule-change decision from member governance before rules may change.',
-                ]);
-            }
-        }
 
         $version = ($group->rules()->max('version') ?? 0) + 1;
 

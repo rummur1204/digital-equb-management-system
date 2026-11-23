@@ -58,7 +58,9 @@ class UpdateUserRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($targetId),
+                Rule::unique('users', 'email')
+                    ->whereNull('deleted_at')
+                    ->ignore($targetId),
             ],
             'phone' => ['nullable', 'string', 'max:32'],
         ];

@@ -9,14 +9,11 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepositRoundController;
 use App\Http\Controllers\EqubGroupController;
 use App\Http\Controllers\FinanceController;
-use App\Http\Controllers\GroupDiscoveryController;
-use App\Http\Controllers\GroupGovernanceController;
 use App\Http\Controllers\LotteryController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MembershipRequestController;
 use App\Http\Controllers\PayoutController;
 use App\Http\Controllers\PenaltyController;
-use App\Http\Controllers\WithdrawalController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -28,9 +25,9 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
-// Public group discovery (accessible to both guests and authenticated members)
-Route::get('explore', [GroupDiscoveryController::class, 'index'])->name('explore.index');
-Route::get('explore/{group}', [GroupDiscoveryController::class, 'show'])->name('explore.show');
+// Legacy discovery paths resolve to the single groups catalogue.
+Route::redirect('explore', '/groups');
+Route::get('explore/{group}', fn (string $group) => to_route('groups.show', $group));
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -42,7 +39,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('members.verify');
 
     // Equb Group Management & Configuration (Modules 4, 5, 6)
-    Route::resource('groups', EqubGroupController::class);
+    Route::resource('groups', EqubGroupController::class)->except(['index', 'show']);
     Route::post('groups/{group}/rules', [EqubGroupController::class, 'configureRules'])
         ->middleware('group.permission:rules.configure')
         ->name('groups.rules.update');
@@ -64,22 +61,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('groups/{group}/requests/{membership_request}/reject', [MembershipRequestController::class, 'reject'])
         ->middleware('group.permission:memberships.reject')
         ->name('groups.requests.reject');
-
-    // Member governance: group decisions and voting
-    Route::prefix('groups/{group}/governance')->name('groups.governance.')->group(function () {
-        Route::get('/', [GroupGovernanceController::class, 'index'])
-            ->middleware('group.permission:governance.view')
-            ->name('index');
-        Route::post('/decisions', [GroupGovernanceController::class, 'store'])
-            ->middleware('group.permission:governance.create')
-            ->name('decisions.store');
-        Route::post('/decisions/{decision}/vote', [GroupGovernanceController::class, 'vote'])
-            ->middleware('group.permission:governance.vote')
-            ->name('decisions.vote');
-        Route::post('/decisions/{decision}/close', [GroupGovernanceController::class, 'close'])
-            ->middleware('group.permission:governance.view')
-            ->name('decisions.close');
-    });
 
     // Initial Deposit Management (Module 7)
     Route::prefix('groups/{group}/deposits')->name('groups.deposits.')->group(function () {
@@ -139,13 +120,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{penalty}/settle', [PenaltyController::class, 'settle'])->middleware('group.permission:penalties.assess')->name('settle');
     });
 
-    // Member Withdrawal & Settlement (Module 14)
-    Route::prefix('groups/{group}/withdrawals')->name('groups.withdrawals.')->group(function () {
-        Route::get('/', [WithdrawalController::class, 'index'])->middleware('group.permission:withdrawals.approve')->name('index');
-        Route::post('/memberships/{membership}', [WithdrawalController::class, 'store'])->middleware('group.permission:withdrawals.request')->name('store');
-        Route::post('/{withdrawal}/review', [WithdrawalController::class, 'review'])->middleware('group.permission:withdrawals.approve')->name('review');
-    });
 });
+
+// One public catalogue/detail surface for discovery and group management.
+Route::get('groups', [EqubGroupController::class, 'index'])->name('groups.index');
+Route::get('groups/{group}', [EqubGroupController::class, 'show'])->name('groups.show');
 
 Route::middleware(['auth', 'verified'])
     ->prefix('admin')
@@ -162,6 +141,10 @@ Route::middleware(['auth', 'verified'])
         Route::post('users', [UserController::class, 'store'])
             ->middleware(['permission:users.create', 'password.confirm'])
             ->name('users.store');
+
+        Route::get('users/{user}', [UserController::class, 'show'])
+            ->middleware('permission:users.view')
+            ->name('users.show');
 
         Route::get('users/{user}/edit', [UserController::class, 'edit'])
             ->middleware('permission:users.view')
@@ -190,6 +173,14 @@ Route::middleware(['auth', 'verified'])
         Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])
             ->middleware(['permission:users.reset_password', 'password.confirm'])
             ->name('users.reset-password');
+
+        Route::delete('users/{user}', [UserController::class, 'destroy'])
+            ->middleware(['permission:users.delete', 'password.confirm'])
+            ->name('users.destroy');
+
+        Route::post('users/{user}/restore', [UserController::class, 'restore'])
+            ->middleware(['permission:users.restore', 'password.confirm'])
+            ->name('users.restore');
 
         Route::get('roles', [RoleController::class, 'index'])
             ->middleware('permission:roles.view')

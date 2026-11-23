@@ -38,9 +38,11 @@ export default function ConfirmPassword() {
                             <PasswordInput
                                 id="password"
                                 name="password"
-                                placeholder="Password"
+                                placeholder="Enter your password"
                                 autoComplete="current-password"
                                 autoFocus
+                                className="h-11"
+                                aria-invalid={Boolean(errors.password)}
                             />
 
                             <InputError message={errors.password} />
@@ -48,7 +50,7 @@ export default function ConfirmPassword() {
 
                         <div className="flex items-center">
                             <Button
-                                className="w-full"
+                                className="h-11 w-full"
                                 disabled={processing}
                                 data-test="confirm-password-button"
                             >
