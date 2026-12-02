@@ -18,6 +18,7 @@ class ContributionObligation extends Model
         'equb_membership_id',
         'member_profile_id',
         'amount_due',
+        'share_units_snapshot',
         'amount_paid',
         'due_on',
         'grace_days',
@@ -31,6 +32,7 @@ class ContributionObligation extends Model
     {
         return [
             'amount_due' => 'decimal:2',
+            'share_units_snapshot' => 'decimal:2',
             'amount_paid' => 'decimal:2',
             'late_penalty_amount' => 'decimal:2',
             'due_on' => 'date',
@@ -86,7 +88,7 @@ class ContributionObligation extends Model
 
     public function isOverdue(): bool
     {
-        if ($this->isFullyPaid()) {
+        if ($this->status === 'verified' || $this->isFullyPaid()) {
             return false;
         }
 

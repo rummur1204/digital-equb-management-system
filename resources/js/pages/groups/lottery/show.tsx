@@ -1,4 +1,4 @@
-﻿import { Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
 import {
     Award,
     CheckCircle2,
@@ -48,14 +48,14 @@ export default function LotteryShow({ group, draw }: Props) {
     return (
         <>
             <Head
-                title={`Lottery Draw #${draw.payout_sequence} â€” ${group.name}`}
+                title={`Lottery Draw #${draw.payout_sequence} -- ${group.name}`}
             />
 
             <PageContainer>
                 <PageHeader
                     eyebrow="Lottery audit record"
                     title={`Draw #${draw.payout_sequence}`}
-                    description={`Immutable record of the draw for ${group.name}. Results cannot be silently changed once confirmed.`}
+                    description="Immutable draw record."
                     icon={Shuffle}
                     backHref={`/groups/${group.id}/lottery`}
                     backLabel="All lottery draws"
@@ -84,7 +84,7 @@ export default function LotteryShow({ group, draw }: Props) {
                                     </p>
                                     <p className="font-mono text-xs text-muted-foreground">
                                         {draw.winning_membership
-                                            ?.membership_number ?? 'â€”'}
+                                            ?.membership_number ?? '--'}
                                     </p>
                                 </div>
                             </div>
@@ -140,10 +140,6 @@ export default function LotteryShow({ group, draw }: Props) {
                                 <Hash className="size-4 text-brand-600" />
                                 Cryptographic audit evidence
                             </CardTitle>
-                            <CardDescription>
-                                Tamper-detection hash and CSPRNG seed for
-                                independent verification.
-                            </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <div className="rounded-lg border bg-muted/50 p-3">
@@ -151,7 +147,7 @@ export default function LotteryShow({ group, draw }: Props) {
                                     Result hash (SHA-256)
                                 </p>
                                 <p className="font-mono text-xs break-all">
-                                    {draw.result_hash ?? 'â€”'}
+                                    {draw.result_hash ?? '--'}
                                 </p>
                             </div>
                             {draw.random_seed && (
@@ -226,7 +222,7 @@ export default function LotteryShow({ group, draw }: Props) {
                                     render: (p) => (
                                         <span className="font-mono text-xs">
                                             {p.membership?.membership_number ??
-                                                'â€”'}
+                                                '--'}
                                         </span>
                                     ),
                                 },
@@ -253,7 +249,7 @@ export default function LotteryShow({ group, draw }: Props) {
                                     mobileLabel: 'Reason',
                                     render: (p) => (
                                         <span className="text-xs text-muted-foreground">
-                                            {p.exclusion_reason ?? 'â€”'}
+                                            {p.exclusion_reason ?? '--'}
                                         </span>
                                     ),
                                 },

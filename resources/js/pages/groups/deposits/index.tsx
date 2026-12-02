@@ -1,4 +1,4 @@
-﻿import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import {
     CheckCircle2,
     Clock,
@@ -72,7 +72,7 @@ export default function DepositsIndex({
 
     return (
         <>
-            <Head title={`${t('deposits.title')} â€” ${group.name}`} />
+            <Head title={`${t('deposits.title')} -- ${group.name}`} />
 
             <PageContainer>
                 <PageHeader
@@ -186,7 +186,7 @@ export default function DepositsIndex({
                                 return (
                                     <Card
                                         key={round.id}
-                                        className="relative overflow-hidden rounded-2xl border border-border/70 shadow-xs transition-all hover:border-emerald-500/30 hover:shadow-md"
+                                        className="relative overflow-hidden rounded-2xl border border-border/60 transition-colors hover:border-brand-500/40"
                                     >
                                         <div
                                             className={`h-1.5 w-full ${

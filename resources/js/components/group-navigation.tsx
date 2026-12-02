@@ -1,9 +1,10 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     AlertTriangle,
     BookOpen,
     CircleDot,
     Coins,
+    FileText,
     RotateCw,
     ShieldCheck,
     Shuffle,
@@ -16,6 +17,8 @@ import { cn } from '@/lib/utils';
 
 type GroupNavigationProps = {
     groupId: number | string;
+    permissions?: string[];
+    manager?: boolean;
     className?: string;
 };
 
@@ -27,10 +30,31 @@ type GroupNavItem = {
     visible: boolean;
 };
 
-export function GroupNavigation({ groupId, className }: GroupNavigationProps) {
+export function GroupNavigation({
+    groupId,
+    permissions = [],
+    manager = false,
+    className,
+}: GroupNavigationProps) {
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const { can } = usePermissions();
     const { t } = useTranslation();
+    const canGroup = (permission: string): boolean =>
+        can(permission) || permissions.includes(permission);
+
+    const { props } = usePage();
+    const activeRule = (
+        props.group as
+            | {
+                  active_rule?: {
+                      initial_deposit_rounds?: number;
+                      rotation_method?: string;
+                  } | null;
+              }
+            | undefined
+    )?.active_rule;
+    const hasDeposits = (activeRule?.initial_deposit_rounds ?? 0) > 0;
+    const isLottery = !activeRule || activeRule.rotation_method === 'lottery';
 
     const items: GroupNavItem[] = [
         {
@@ -41,40 +65,46 @@ export function GroupNavigation({ groupId, className }: GroupNavigationProps) {
             visible: true,
         },
         {
+            href: `/groups/${groupId}/agreements`,
+            label: t('nav.agreements'),
+            icon: FileText,
+            visible: canGroup('agreements.view'),
+        },
+        {
             href: `/groups/${groupId}/deposits`,
             label: t('nav.initialDeposits'),
             icon: ShieldCheck,
-            visible: can('deposits.view'),
+            visible: hasDeposits && canGroup('deposits.view'),
         },
         {
             href: `/groups/${groupId}/contributions`,
             label: t('nav.contributions'),
             icon: RotateCw,
-            visible: can('contributions.view'),
+            visible: canGroup('contributions.view'),
         },
         {
             href: `/groups/${groupId}/payouts`,
             label: t('nav.payoutSchedule'),
             icon: Coins,
-            visible: can('payouts.view'),
+            visible: canGroup('payouts.view'),
         },
         {
             href: `/groups/${groupId}/lottery`,
             label: t('nav.lotteryDraws'),
             icon: Shuffle,
-            visible: can('payouts.view'),
+            visible: isLottery && canGroup('payouts.view'),
         },
         {
             href: `/groups/${groupId}/finance`,
             label: t('nav.ledger'),
             icon: BookOpen,
-            visible: can('ledger.view'),
+            visible: manager && canGroup('ledger.view'),
         },
         {
             href: `/groups/${groupId}/penalties`,
             label: t('nav.penalties'),
             icon: AlertTriangle,
-            visible: can('penalties.view'),
+            visible: manager && canGroup('penalties.view'),
         },
     ].filter((item) => item.visible);
 
@@ -82,7 +112,7 @@ export function GroupNavigation({ groupId, className }: GroupNavigationProps) {
         <nav
             aria-label="Equb group sections"
             className={cn(
-                '-mx-1 flex items-center gap-1 overflow-x-auto rounded-xl border border-border/60 bg-card p-1.5 shadow-sm md:mx-0 md:flex-wrap md:overflow-visible',
+                '-mx-1 flex items-center gap-1 overflow-x-auto rounded-xl border border-border/60 bg-card p-1.5 shadow-none md:mx-0 md:flex-wrap md:overflow-visible',
                 className,
             )}
         >

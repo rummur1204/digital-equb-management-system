@@ -30,8 +30,8 @@
             }
         </style>
 
-        <link rel="icon" href="{{ asset('assets/logo.png') }}?v={{ file_exists(public_path('assets/logo.png')) ? filemtime(public_path('assets/logo.png')) : time() }}" type="image/png">
-        <link rel="apple-touch-icon" href="{{ asset('assets/logo.png') }}?v={{ file_exists(public_path('assets/logo.png')) ? filemtime(public_path('assets/logo.png')) : time() }}">
+        <link rel="icon" href="{{ \Illuminate\Support\Facades\Vite::asset('resources/images/logo.png') }}" type="image/png">
+        <link rel="apple-touch-icon" href="{{ \Illuminate\Support\Facades\Vite::asset('resources/images/logo.png') }}">
 
         @fonts
 

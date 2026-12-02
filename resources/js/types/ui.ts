@@ -18,6 +18,7 @@ export type AuthLayoutProps = {
     name?: string;
     title?: string;
     description?: string;
+    maxWidth?: 'md' | 'lg' | '2xl';
 };
 
 export type PaginationLink = {

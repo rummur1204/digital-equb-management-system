@@ -1,5 +1,5 @@
 import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { Clock, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import { Clock, Search, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { DataTable } from '@/components/data-table';
 import { Pagination } from '@/components/pagination';
@@ -41,12 +41,13 @@ export default function MembersIndex({ members, filters }: Props) {
         );
     };
 
-    const verifiedCount = members.data.filter(
-        (m) => m.kyc_status === 'verified',
-    ).length;
-    const pendingCount = members.data.filter(
-        (m) => m.kyc_status === 'pending',
-    ).length;
+    const hasFilters = Boolean(
+        filters.search || filters.status || filters.kyc_status,
+    );
+
+    const clearFilters = () => {
+        router.get('/members', {}, { preserveState: true, replace: true });
+    };
 
     setLayoutProps({
         breadcrumbs: [
@@ -79,45 +80,58 @@ export default function MembersIndex({ members, filters }: Props) {
                     }
                 />
 
-                {/* KPI Cards */}
                 <div className="grid w-full gap-4 sm:grid-cols-3">
                     <SummaryCard
                         label={t('members.totalMembers')}
                         value={members.total}
-                        hint={t('members.centralRegistry')}
+                        hint={
+                            hasFilters
+                                ? 'Matching current filters'
+                                : t('members.centralRegistry')
+                        }
                         icon={Users}
+                        tone="neutral"
                     />
                     <SummaryCard
-                        label={t('members.kycVerified')}
-                        value={verifiedCount}
-                        hint={t('members.verified')}
+                        label="Showing"
+                        value={members.data.length}
+                        hint={`Page ${members.current_page} of ${members.last_page}`}
                         icon={ShieldCheck}
+                        tone="brand"
                     />
                     <SummaryCard
-                        label={t('members.pendingReview')}
-                        value={pendingCount}
-                        hint={t('common.pending')}
+                        label="Active filters"
+                        value={
+                            Number(Boolean(filters.search)) +
+                            Number(Boolean(filters.status)) +
+                            Number(Boolean(filters.kyc_status))
+                        }
+                        hint={
+                            hasFilters
+                                ? 'Filter criteria applied'
+                                : 'No filters applied'
+                        }
                         icon={Clock}
+                        tone={hasFilters ? 'warning' : 'neutral'}
                     />
                 </div>
 
-                {/* Filters */}
                 <form
                     onSubmit={applyFilters}
-                    className="grid w-full gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4"
+                    className="grid w-full gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-xs sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_repeat(2,minmax(0,1fr))_auto]"
                 >
                     <Input
                         name="search"
                         defaultValue={filters.search}
                         placeholder={t('members.searchPlaceholder')}
                         aria-label="Search members"
-                        className="h-9 text-sm"
+                        className="h-10"
                     />
                     <select
                         name="status"
                         defaultValue={filters.status}
                         aria-label="Filter by status"
-                        className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                         <option value="">{t('members.allStatuses')}</option>
                         <option value="active">{t('common.active')}</option>
@@ -128,7 +142,7 @@ export default function MembersIndex({ members, filters }: Props) {
                         name="kyc_status"
                         defaultValue={filters.kyc_status}
                         aria-label="Filter by KYC status"
-                        className="h-9 rounded-md border border-input bg-background px-3 text-xs shadow-xs"
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                         <option value="">{t('members.allKycStatuses')}</option>
                         <option value="unverified">
@@ -142,23 +156,26 @@ export default function MembersIndex({ members, filters }: Props) {
                         </option>
                         <option value="rejected">{t('common.rejected')}</option>
                     </select>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 sm:col-span-2 xl:col-span-1">
                         <Button
                             type="submit"
                             variant="secondary"
-                            size="sm"
-                            className="h-9"
+                            className="h-10"
                         >
+                            <Search className="size-4" />
                             {t('members.applyFilter')}
                         </Button>
-                        <Button
-                            asChild
-                            variant="ghost"
-                            size="sm"
-                            className="h-9"
-                        >
-                            <Link href="/members">{t('common.reset')}</Link>
-                        </Button>
+                        {hasFilters && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                className="h-10"
+                                onClick={clearFilters}
+                            >
+                                <X className="size-4" />
+                                {t('common.reset')}
+                            </Button>
+                        )}
                     </div>
                 </form>
 

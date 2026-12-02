@@ -24,4 +24,31 @@ export const groups = {
     allowPartialContributions: 'Buusii Gari-tokkee Hayyamuu',
     payoutCommencementRule: 'Dambii Kaffaltii Jalqabsiisuu',
     membershipMode: 'Tooftaa Miseensummaa',
+    discovery: {
+        title: 'Gareewwan Iqubii Barbaadi',
+        description:
+            "Iqubiiwwan qusannaa waloo kan siif ta'an barbaaduu fi miseensummaa gaafadhu",
+        search: 'Maqaa, koodii ykn ramaddiin barbaadi',
+        location: 'Bakka',
+        locationPlaceholder: 'Fakkeenya: Finfinnee',
+        frequency: 'Yeroo',
+        anyFrequency: 'Yeroo kamiyyuu',
+        minAmount: 'Hanga xiqqaa (ETB)',
+        maxAmount: 'Hanga guddaa (ETB)',
+        maxSize: "Baay'ina garee ol'aanaa",
+        anySize: "Baay'ina kamiyyuu",
+        hasSlots: 'Gareewwan iddoo duwwaa qaban qofa',
+        applyFilters: 'Filtaroota hojiirra oolchi',
+        clearFilters: 'Qulqulluu',
+        groupsFound: '{count} garee(argattetti) argamaniiru',
+        noGroups: 'Hanga ammaatti gareen filtaroota keetii hin argamne.',
+        noGroupsHint:
+            'Filtaroota keetii bal’isi ykn yeroo booda irra deebi’ii ilaali.',
+        joinGroup: 'Miseensummaa gaafadhu',
+        joinByCode: 'Koodii afferaatiin miseensa ta’i',
+        joinByCodeDescription:
+            'Gareewwan darbii hin mul’atan. Koodii afferaa kan qindeessaa garee sii kenname galchi.',
+        code: 'Koodii afferaa',
+        submitJoin: 'Miseensummaa gaafadhu',
+    },
 };

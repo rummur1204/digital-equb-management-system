@@ -25,7 +25,9 @@ class EqubGroupController extends Controller
     public function index(Request $request): Response
     {
         $actor = $request->user();
-        $canManage = $actor !== null && $actor->can('viewAny', EqubGroup::class);
+        // `groups.view` is discovery access. Management access is explicit so
+        // an ordinary member is not mistaken for a group administrator.
+        $canManage = $actor !== null && $actor->can('groups.view_any');
 
         $filters = [
             'search' => $request->string('search')->trim()->toString(),
@@ -39,7 +41,7 @@ class EqubGroupController extends Controller
         ];
 
         $groups = EqubGroup::query()
-            ->when(! $canManage, fn ($query) => $query->discoverable())
+            ->visibleTo($actor, $canManage)
             ->search($filters['search'])
             ->when(
                 $canManage && $filters['status'] !== '',
@@ -77,11 +79,18 @@ class EqubGroupController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        if (! $canManage) {
-            $groups = $groups->through(
-                fn (EqubGroup $group) => $group->makeHidden(['invite_code']),
+        $groups = $groups->through(function (EqubGroup $group) use ($actor) {
+            $group->setAttribute(
+                'can_manage',
+                $actor !== null && $actor->hasGroupPermission($group, 'groups.view_any'),
             );
-        }
+
+            if (! $group->getAttribute('can_manage')) {
+                $group->makeHidden(['invite_code']);
+            }
+
+            return $group;
+        });
 
         return Inertia::render('groups/index', [
             'groups' => $groups,
@@ -113,10 +122,20 @@ class EqubGroupController extends Controller
     public function show(Request $request, EqubGroup $group): Response
     {
         $actor = $request->user();
-        $canManage = $actor !== null && $actor->can('view', $group);
+        // Group-scoped staff manage their own group; ordinary members only
+        // discover it and join it.
+        $canManage = $actor !== null && $actor->hasGroupPermission($group, 'groups.view_any');
         $publiclyVisible = $group->isDiscoverable();
+        $myProfile = $actor?->memberProfile;
 
-        abort_unless($canManage || $publiclyVisible, 404);
+        $hasRelationship = $myProfile !== null && (
+            $group->memberships()->where('member_profile_id', $myProfile->id)->exists()
+            || $group->requests()->where('member_profile_id', $myProfile->id)->exists()
+        );
+
+        // Invited members need to land on this page after joining by code, even
+        // when the group itself is private or invite-only.
+        abort_unless($canManage || $publiclyVisible || $hasRelationship, 404);
 
         $group->load(['activeRule']);
         $myMembershipStatus = null;
@@ -125,8 +144,6 @@ class EqubGroupController extends Controller
 
         // Current user's relationship to this group (for the self-service
         // join button): 'active', 'pending', or null.
-        $myProfile = $actor?->memberProfile;
-
         if ($myProfile) {
             if ($group->activeMemberships()->where('member_profile_id', $myProfile->id)->exists()) {
                 $myMembershipStatus = 'active';
@@ -142,6 +159,8 @@ class EqubGroupController extends Controller
         if ($canManage) {
             $group->load([
                 'rules.configuredBy',
+                'rules.approver',
+                'memberships.memberProfile.user',
                 'memberships.memberProfile.primaryIdentification',
                 'staffUsers',
                 'createdBy',
@@ -208,6 +227,7 @@ class EqubGroupController extends Controller
             role: $role,
             payoutOrder: $request->validated('payout_order_number'),
             actor: $request->user(),
+            shareUnits: $request->filled('share_units') ? (float) $request->validated('share_units') : null,
         );
 
         return redirect()->back()->with('success', "Member {$memberProfile->full_name} enrolled into {$group->name}.");
@@ -219,6 +239,36 @@ class EqubGroupController extends Controller
 
         $this->equbGroupService->activateGroup($group, $request->user());
 
-        return redirect()->back()->with('success', "Equb Group {$group->name} has been activated.");
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => "Equb Group {$group->name} has been activated.",
+        ]);
+
+        return redirect()->back();
+    }
+
+    public function updateSchedule(Request $request, EqubGroup $group): RedirectResponse
+    {
+        $this->authorize('update', $group);
+
+        $validated = $request->validate([
+            'member_orders' => ['sometimes', 'array'],
+            'member_orders.*.membership_id' => ['required', 'integer'],
+            'member_orders.*.payout_order_number' => ['nullable', 'integer', 'min:1'],
+            'period_dates' => ['sometimes', 'array'],
+            'period_dates.*.period_id' => ['required', 'integer'],
+            'period_dates.*.opens_on' => ['nullable', 'date'],
+            'period_dates.*.due_on' => ['nullable', 'date'],
+            'period_dates.*.closes_on' => ['nullable', 'date'],
+        ]);
+
+        $this->equbGroupService->updateSchedule(
+            $group,
+            $validated['member_orders'] ?? [],
+            $validated['period_dates'] ?? [],
+            $request->user(),
+        );
+
+        return redirect()->back()->with('success', 'Group schedule updated.');
     }
 }

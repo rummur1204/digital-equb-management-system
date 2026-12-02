@@ -32,12 +32,6 @@ class MemberService
                 ]);
             }
 
-            if (MemberProfile::where('phone_normalized', $phoneNormalized)->exists()) {
-                throw ValidationException::withMessages([
-                    'phone' => 'A member with this phone number is already registered.',
-                ]);
-            }
-
             $profile = MemberProfile::create([
                 'user_id' => $data['user_id'] ?? null,
                 'member_number' => $memberNumber,
@@ -112,9 +106,9 @@ class MemberService
 
             if (isset($data['phone'])) {
                 $phoneNormalized = User::normalizePhone($data['phone']);
-                if ($phoneNormalized && MemberProfile::where('phone_normalized', $phoneNormalized)->where('id', '!=', $profile->id)->exists()) {
+                if (! $phoneNormalized) {
                     throw ValidationException::withMessages([
-                        'phone' => 'Another member is already registered with this phone number.',
+                        'phone' => 'A valid phone number is required.',
                     ]);
                 }
                 $data['phone_normalized'] = $phoneNormalized;

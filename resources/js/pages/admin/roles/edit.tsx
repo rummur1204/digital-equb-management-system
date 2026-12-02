@@ -1,5 +1,5 @@
-import { Head, Link, setLayoutProps, useForm } from '@inertiajs/react';
-import { ArrowLeft, ShieldAlert } from 'lucide-react';
+import { Head, setLayoutProps, useForm } from '@inertiajs/react';
+import { ShieldAlert } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { PageContainer } from '@/components/page-container';
@@ -94,14 +94,8 @@ export default function EditRole({
                 <PageHeader
                     title={role.name.replaceAll('-', ' ')}
                     description="Grant or revoke granular permissions for this role. Changes take effect immediately and are audited."
-                    actions={
-                        <Button asChild variant="outline">
-                            <Link href="/admin/roles">
-                                <ArrowLeft />
-                                Back to roles
-                            </Link>
-                        </Button>
-                    }
+                    backHref="/admin/roles"
+                    backLabel="Back to roles"
                 />
 
                 {role.is_super_admin && (

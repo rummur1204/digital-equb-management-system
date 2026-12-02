@@ -9,12 +9,15 @@ use App\Enums\DepositObligationStatus;
 use App\Enums\DepositRoundStatus;
 use App\Enums\GroupStatus;
 use App\Enums\PayoutStatus;
+use App\Models\ContributionPeriod;
 use App\Models\DepositObligation;
 use App\Models\DepositRound;
 use App\Models\EqubCycle;
 use App\Models\EqubGroup;
 use App\Models\Payment;
+use App\Models\PaymentAllocation;
 use App\Models\Payout;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -99,28 +102,38 @@ final class StatusWorkflowService
     }
 
     /**
-     * Update obligation statuses when payment is verified.
+     * Update obligation statuses when payment is verified, preserving actual paid amounts.
      */
     protected function updateObligationStatuses(Payment $payment): void
     {
         foreach ($payment->allocations as $allocation) {
             if ($allocation->depositObligation) {
-                $allocation->depositObligation->update([
+                $depObligation = $allocation->depositObligation;
+                $verifiedSum = (float) PaymentAllocation::where('deposit_obligation_id', $depObligation->id)
+                    ->whereHas('payment', fn ($q) => $q->where('status', 'verified'))
+                    ->sum('amount');
+
+                $depObligation->update([
                     'status' => DepositObligationStatus::Verified,
-                    'amount_paid' => $allocation->depositObligation->amount_due,
+                    'amount_paid' => $verifiedSum > 0 ? $verifiedSum : $allocation->amount,
                 ]);
             }
             if ($allocation->contributionObligation) {
-                $allocation->contributionObligation->update([
+                $contribObligation = $allocation->contributionObligation;
+                $verifiedSum = (float) PaymentAllocation::where('contribution_obligation_id', $contribObligation->id)
+                    ->whereHas('payment', fn ($q) => $q->where('status', 'verified'))
+                    ->sum('amount');
+
+                $contribObligation->update([
                     'status' => 'verified',
-                    'amount_paid' => $allocation->contributionObligation->amount_due,
+                    'amount_paid' => $verifiedSum > 0 ? $verifiedSum : $allocation->amount,
                 ]);
             }
         }
     }
 
     /**
-     * Check if a deposit round can be closed after payment verification.
+     * Automatically close a deposit round and open the next one when all members have paid.
      */
     protected function checkDepositRoundCompletion(Payment $payment): void
     {
@@ -134,19 +147,34 @@ final class StatusWorkflowService
             return;
         }
 
-        // Check if all obligations are verified
+        $totalCount = $round->obligations()->where('is_exempt', false)->count();
         $unverifiedCount = $round->obligations()
             ->where('is_exempt', false)
             ->where('status', '!=', DepositObligationStatus::Verified->value)
             ->count();
 
-        // If all verified, we DON'T auto-close - let admin decide
-        // But we log that it's ready for closure
-        if ($unverifiedCount === 0) {
-            Log::info('StatusWorkflow: Deposit round ready for closure', [
-                'round_id' => $round->id,
-                'round_label' => $round->label,
-            ]);
+        if ($totalCount > 0 && $unverifiedCount === 0) {
+            $round->update(['status' => DepositRoundStatus::Closed]);
+
+            $this->auditService->log(
+                event: 'deposit_round.auto_closed',
+                auditable: $round,
+                before: ['status' => DepositRoundStatus::Open->value],
+                after: ['status' => DepositRoundStatus::Closed->value],
+                equbGroupId: $round->equb_group_id
+            );
+
+            $this->onDepositRoundClosed($round);
+
+            $nextRound = DepositRound::where('equb_cycle_id', $round->equb_cycle_id)
+                ->where('sequence', '>', $round->sequence)
+                ->where('status', DepositRoundStatus::Pending->value)
+                ->orderBy('sequence')
+                ->first();
+
+            if ($nextRound && $payment->verifiedBy) {
+                app(DepositRoundService::class)->openRound($nextRound, $payment->verifiedBy);
+            }
         }
     }
 
@@ -200,17 +228,26 @@ final class StatusWorkflowService
 
                 if ($closedRoundsCount >= $configuredRounds) {
                     $cycle->update([
-                        'status' => CycleStatus::Ready,
+                        'status' => CycleStatus::Active,
                         'deposit_stage_closed_on' => now()->toDateString(),
+                        'activated_on' => $cycle->activated_on ?? now()->toDateString(),
                     ]);
 
                     $this->auditService->log(
                         event: 'cycle.status_advanced',
                         auditable: $cycle,
                         before: ['status' => CycleStatus::DepositStage->value],
-                        after: ['status' => CycleStatus::Ready->value, 'reason' => 'All deposit rounds closed'],
+                        after: ['status' => CycleStatus::Active->value, 'reason' => 'All deposit rounds completed automatically'],
                         equbGroupId: $group->id
                     );
+
+                    // Automatically generate contribution periods if none exist yet
+                    if (ContributionPeriod::where('equb_cycle_id', $cycle->id)->count() === 0) {
+                        $actor = User::find($cycle->created_by) ?? $group->createdBy;
+                        if ($actor) {
+                            app(ContributionService::class)->generateContributionPeriods($group, $cycle, $actor);
+                        }
+                    }
                 }
             }
         }

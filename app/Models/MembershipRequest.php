@@ -17,6 +17,8 @@ class MembershipRequest extends Model
     {
         return [
             'requested_role' => GroupRole::class,
+            'requested_share_units' => 'decimal:2',
+            'preferred_contribution_amount' => 'decimal:2',
             'reviewed_at' => 'datetime',
         ];
     }

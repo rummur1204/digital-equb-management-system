@@ -10,7 +10,7 @@ import { finance } from './finance';
 import { penalties } from './penalties';
 import { members } from './members';
 import { auth } from './auth';
-import { explore } from './explore';
+import { modules } from './modules';
 
 export const en = {
     common,
@@ -25,5 +25,5 @@ export const en = {
     penalties,
     members,
     auth,
-    explore,
+    modules,
 };

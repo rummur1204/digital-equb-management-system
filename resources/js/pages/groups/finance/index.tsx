@@ -1,4 +1,4 @@
-﻿import { Head, router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import {
     AlertTriangle,
     BookOpen,
@@ -8,9 +8,11 @@ import {
     TrendingUp,
 } from 'lucide-react';
 
+import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { SummaryCard } from '@/components/summary-card';
+import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
 import { EqubGroup } from '@/types/equb';
 
@@ -78,12 +80,6 @@ export default function FinanceIndex({
             0,
         );
 
-    const formatMoney = (val: string | number) =>
-        new Intl.NumberFormat('en-ET', {
-            style: 'currency',
-            currency: 'ETB',
-        }).format(Number(val));
-
     const sourceLabel = (type: string) =>
         type
             .split('\\')
@@ -105,23 +101,18 @@ export default function FinanceIndex({
 
     return (
         <>
-            <Head title={`${t('finance.title')} â€” ${group.name}`} />
+            <Head title={`${t('finance.title')} -- ${group.name}`} />
             <PageContainer>
                 <PageHeader
                     title={t('finance.title')}
                     description={t('finance.subtitle')}
                     actions={
-                        <button
-                            onClick={() =>
-                                router.visit(
-                                    `/groups/${group.id}/finance/ledger`,
-                                )
-                            }
-                            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                        >
-                            <BookOpen className="h-4 w-4" />
-                            {t('finance.generalLedger')}
-                        </button>
+                        <Button asChild>
+                            <Link href={`/groups/${group.id}/finance/ledger`}>
+                                <BookOpen className="h-4 w-4" />
+                                {t('finance.generalLedger')}
+                            </Link>
+                        </Button>
                     }
                 />
 
@@ -129,19 +120,19 @@ export default function FinanceIndex({
                 <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <SummaryCard
                         label={t('finance.totalAssets')}
-                        value={formatMoney(totalAssets)}
+                        value={formatEtb(totalAssets)}
                         icon={DollarSign}
                         hint="Bank + Cash balances"
                     />
                     <SummaryCard
                         label={t('finance.totalLiabilities')}
-                        value={formatMoney(totalLiabilities)}
+                        value={formatEtb(totalLiabilities)}
                         icon={Scale}
                         hint="Funds owed to members"
                     />
                     <SummaryCard
                         label={t('finance.totalDebits')}
-                        value={formatMoney(trialBalance.total_debits)}
+                        value={formatEtb(trialBalance.total_debits)}
                         icon={TrendingUp}
                         hint="Sum of all debit entries"
                     />
@@ -160,13 +151,13 @@ export default function FinanceIndex({
                         hint={
                             trialBalance.is_balanced
                                 ? 'Debits = Credits'
-                                : `${t('finance.difference')}: ${formatMoney(trialBalance.difference)}`
+                                : `${t('finance.difference')}: ${formatEtb(trialBalance.difference)}`
                         }
                     />
                 </div>
 
                 {/* Trial Balance Table */}
-                <div className="w-full rounded-2xl border border-border/70 bg-card shadow-xs">
+                <div className="w-full rounded-2xl border border-border/70 bg-card shadow-none">
                     <div className="border-b px-6 py-4">
                         <h2 className="text-base font-semibold">
                             {t('finance.trialBalance')}
@@ -215,13 +206,13 @@ export default function FinanceIndex({
                                         </td>
                                         <td className="px-6 py-3 text-right tabular-nums">
                                             {parseFloat(row.debit) > 0
-                                                ? formatMoney(row.debit)
-                                                : 'â€”'}
+                                                ? formatEtb(row.debit)
+                                                : '--'}
                                         </td>
                                         <td className="px-6 py-3 text-right tabular-nums">
                                             {parseFloat(row.credit) > 0
-                                                ? formatMoney(row.credit)
-                                                : 'â€”'}
+                                                ? formatEtb(row.credit)
+                                                : '--'}
                                         </td>
                                     </tr>
                                 ))}
@@ -235,12 +226,10 @@ export default function FinanceIndex({
                                         {t('common.all').toUpperCase()}
                                     </td>
                                     <td className="px-6 py-3 text-right tabular-nums">
-                                        {formatMoney(trialBalance.total_debits)}
+                                        {formatEtb(trialBalance.total_debits)}
                                     </td>
                                     <td className="px-6 py-3 text-right tabular-nums">
-                                        {formatMoney(
-                                            trialBalance.total_credits,
-                                        )}
+                                        {formatEtb(trialBalance.total_credits)}
                                     </td>
                                 </tr>
                                 {!trialBalance.is_balanced && (
@@ -256,9 +245,7 @@ export default function FinanceIndex({
                                             className="px-6 py-2 text-right text-xs font-medium"
                                         >
                                             {t('finance.difference')}:{' '}
-                                            {formatMoney(
-                                                trialBalance.difference,
-                                            )}
+                                            {formatEtb(trialBalance.difference)}
                                         </td>
                                     </tr>
                                 )}
@@ -268,7 +255,7 @@ export default function FinanceIndex({
                 </div>
 
                 {/* Recent Journal Entries */}
-                <div className="w-full rounded-2xl border border-border/70 bg-card shadow-xs">
+                <div className="w-full rounded-2xl border border-border/70 bg-card shadow-none">
                     <div className="border-b px-6 py-4">
                         <h2 className="text-base font-semibold">
                             {t('finance.recentEntries')}
@@ -312,7 +299,7 @@ export default function FinanceIndex({
                                             </p>
                                             <p className="text-xs text-muted-foreground">
                                                 {sourceLabel(entry.source_type)}{' '}
-                                                â€¢{' '}
+                                                •{' '}
                                                 {new Date(
                                                     entry.entry_date,
                                                 ).toLocaleDateString()}
@@ -345,13 +332,13 @@ export default function FinanceIndex({
                                                             <td className="px-3 py-1.5">
                                                                 {line.account
                                                                     ? `${line.account.code} ${line.account.name}`
-                                                                    : 'â€”'}
+                                                                    : '--'}
                                                             </td>
                                                             <td className="px-3 py-1.5 text-right tabular-nums">
                                                                 {parseFloat(
                                                                     line.debit,
                                                                 ) > 0
-                                                                    ? formatMoney(
+                                                                    ? formatEtb(
                                                                           line.debit,
                                                                       )
                                                                     : ''}
@@ -360,7 +347,7 @@ export default function FinanceIndex({
                                                                 {parseFloat(
                                                                     line.credit,
                                                                 ) > 0
-                                                                    ? formatMoney(
+                                                                    ? formatEtb(
                                                                           line.credit,
                                                                       )
                                                                     : ''}

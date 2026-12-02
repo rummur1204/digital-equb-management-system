@@ -1,8 +1,17 @@
-﻿import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
-import { Calendar, Play, Shield } from 'lucide-react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import {
+    Award,
+    Calendar,
+    CircleCheck,
+    CircleX,
+    Play,
+    Shield,
+    TriangleAlert,
+} from 'lucide-react';
 import React from 'react';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
+import { SummaryCard } from '@/components/summary-card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,7 +55,7 @@ export default function ContributionsIndex({
 
     return (
         <>
-            <Head title={`${t('contributions.title')} â€” ${group.name}`} />
+            <Head title={`${t('contributions.title')} -- ${group.name}`} />
 
             <PageContainer>
                 <PageHeader
@@ -77,83 +86,40 @@ export default function ContributionsIndex({
                     }
                 />
 
-                {/* Member Status Overview Cards */}
+                {/* Member Status Overview */}
                 <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:border-emerald-500/30 hover:shadow-md">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                {t('contributions.greenStatus')}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400">
-                                <span className="size-1.5 rounded-full bg-emerald-600" />
-                                {t('contributions.eligible')}
-                            </span>
-                        </div>
-                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                            {statusBoard.green}
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('contributions.greenDesc')}
-                        </p>
-                    </div>
-
-                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:border-rose-500/30 hover:shadow-md">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                {t('contributions.redStatus')}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 ring-1 ring-rose-200 dark:bg-rose-950/40 dark:text-rose-400">
-                                <span className="size-1.5 rounded-full bg-rose-600" />
-                                {t('contributions.ineligible')}
-                            </span>
-                        </div>
-                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                            {statusBoard.red}
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('contributions.redDesc')}
-                        </p>
-                    </div>
-
-                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:border-blue-500/30 hover:shadow-md">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                {t('contributions.blueStatus')}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700 ring-1 ring-blue-200 dark:bg-blue-950/40 dark:text-blue-400">
-                                <span className="size-1.5 rounded-full bg-blue-600" />
-                                {t('contributions.recipient')}
-                            </span>
-                        </div>
-                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                            {statusBoard.blue}
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('contributions.blueDesc')}
-                        </p>
-                    </div>
-
-                    <div className="group rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-all duration-200 hover:border-amber-500/30 hover:shadow-md">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                                {t('contributions.overdueWarning')}
-                            </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-400">
-                                <span className="size-1.5 rounded-full bg-amber-600" />
-                                {t('contributions.overdue')}
-                            </span>
-                        </div>
-                        <div className="mt-2 text-2xl font-bold tracking-tight text-foreground tabular-nums sm:text-3xl">
-                            {statusBoard.overdue}
-                        </div>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {t('contributions.statusOverdue')}
-                        </p>
-                    </div>
+                    <SummaryCard
+                        label={t('contributions.greenStatus')}
+                        value={statusBoard.green}
+                        hint={t('contributions.greenDesc')}
+                        icon={CircleCheck}
+                        tone="brand"
+                    />
+                    <SummaryCard
+                        label={t('contributions.redStatus')}
+                        value={statusBoard.red}
+                        hint={t('contributions.redDesc')}
+                        icon={CircleX}
+                        tone="neutral"
+                    />
+                    <SummaryCard
+                        label={t('contributions.blueStatus')}
+                        value={statusBoard.blue}
+                        hint={t('contributions.blueDesc')}
+                        icon={Award}
+                        tone="brand"
+                    />
+                    <SummaryCard
+                        label={t('contributions.overdueWarning')}
+                        value={statusBoard.overdue}
+                        hint={t('contributions.statusOverdue')}
+                        icon={TriangleAlert}
+                        tone="warning"
+                    />
                 </div>
 
                 {/* Periods Table */}
-                <Card className="w-full rounded-2xl border border-border/70 shadow-xs">
+                <Card className="w-full rounded-2xl border border-border/70 shadow-none">
                     <CardHeader>
                         <CardTitle className="flex items-center justify-between text-base">
                             <span>
@@ -235,6 +201,14 @@ export default function ContributionsIndex({
                                                         period.amount_due_snapshot,
                                                     ).toLocaleString()}{' '}
                                                     ETB
+                                                    {Number(
+                                                        period.total_share_units_snapshot ??
+                                                            0,
+                                                    ) > 0 && (
+                                                        <div className="text-[11px] font-normal text-muted-foreground">
+                                                            per full share
+                                                        </div>
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-3 text-xs">
                                                     {period.due_on}

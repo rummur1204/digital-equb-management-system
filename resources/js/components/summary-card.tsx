@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-type Tone = 'brand' | 'neutral' | 'danger';
+type Tone = 'brand' | 'neutral' | 'warning' | 'danger';
 
 const TONES: Record<Tone, { icon: string; tile: string }> = {
     brand: {
@@ -11,6 +11,10 @@ const TONES: Record<Tone, { icon: string; tile: string }> = {
     neutral: {
         icon: 'text-foreground',
         tile: 'bg-foreground/5 text-foreground ring-foreground/10',
+    },
+    warning: {
+        icon: 'text-amber-800 dark:text-amber-400',
+        tile: 'bg-amber-50 text-amber-800 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20',
     },
     danger: {
         icon: 'text-red-700 dark:text-red-400',
@@ -38,7 +42,7 @@ export function SummaryCard({
     return (
         <div
             className={cn(
-                'group relative flex items-start justify-between gap-4 rounded-2xl border border-border/70 bg-card p-5 text-card-foreground shadow-xs transition-colors hover:border-brand-200 hover:shadow-md dark:hover:border-brand-500/30',
+                'group relative flex items-start justify-between gap-4 rounded-2xl border border-border/60 bg-card p-5 text-card-foreground shadow-none transition-colors hover:border-border',
                 className,
             )}
         >
@@ -58,7 +62,7 @@ export function SummaryCard({
             {Icon && (
                 <div
                     className={cn(
-                        'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1 transition-transform group-hover:scale-105',
+                        'flex size-11 shrink-0 items-center justify-center rounded-xl ring-1',
                         colors.tile,
                     )}
                 >

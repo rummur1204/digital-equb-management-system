@@ -1,4 +1,4 @@
-﻿import { Head, router, setLayoutProps } from '@inertiajs/react';
+import { Head, router, setLayoutProps } from '@inertiajs/react';
 import {
     Award,
     CheckCircle2,
@@ -99,8 +99,8 @@ function RecordPaymentDialog({
                         Record contribution
                     </DialogTitle>
                     <DialogDescription>
-                        {obligation.member_profile?.full_name} Â· Due{' '}
-                        {formatEtb(obligation.amount_due)}
+                        {obligation.member_profile?.full_name} · Preferred:{' '}
+                        {formatEtb(obligation.amount_due)}. You can contribute any preferred amount this round.
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-3">
@@ -122,7 +122,7 @@ function RecordPaymentDialog({
                             id="c-method"
                             value={method}
                             onChange={(e) => setMethod(e.target.value)}
-                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         >
                             {PAYMENT_METHODS.map((option) => (
                                 <option key={option.value} value={option.value}>
@@ -137,7 +137,7 @@ function RecordPaymentDialog({
                         </Label>
                         <Input
                             id="c-ref"
-                            placeholder="e.g. FT2608â€¦ or Telebirr ID"
+                            placeholder="e.g. FT2608... or Telebirr ID"
                             value={reference}
                             onChange={(e) => setReference(e.target.value)}
                         />
@@ -175,7 +175,7 @@ function RecordPaymentDialog({
                             disabled={submitting}
                             className="bg-brand-600 text-white hover:bg-brand-700"
                         >
-                            {submitting ? 'Recordingâ€¦' : 'Record payment'}
+                            {submitting ? 'Recording...' : 'Record payment'}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -223,9 +223,9 @@ function VerifyPaymentDialog({
                         Verify contribution
                     </DialogTitle>
                     <DialogDescription>
-                        {formatEtb(payment.amount)} Â·{' '}
+                        {formatEtb(payment.amount)} ·{' '}
                         {payment.method?.replace('_', ' ')}
-                        {payment.reference && ` Â· Ref: ${payment.reference}`}
+                        {payment.reference && ` · Ref: ${payment.reference}`}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -291,7 +291,7 @@ function VerifyPaymentDialog({
                             }
                         >
                             {submitting
-                                ? 'Savingâ€¦'
+                                ? 'Saving...'
                                 : decision === 'verified'
                                   ? 'Confirm verification'
                                   : 'Confirm rejection'}
@@ -333,7 +333,10 @@ export default function ContributionPeriodShow({
     const pendingCount = obligations.filter(
         (o) => o.status === 'pending' || o.status === 'overdue',
     ).length;
-    const potCollected = verifiedCount * Number(period.amount_due_snapshot);
+    const potCollected = obligations
+        .filter((o) => o.status === 'verified')
+        .reduce((sum, o) => sum + Number(o.amount_paid), 0);
+    const shareBasedPeriod = Number(period.total_share_units_snapshot ?? 0) > 0;
 
     setLayoutProps({
         breadcrumbs: [
@@ -350,13 +353,17 @@ export default function ContributionPeriodShow({
 
     return (
         <>
-            <Head title={`${period.label} â€” ${group.name}`} />
+            <Head title={`${period.label} -- ${group.name}`} />
 
             <PageContainer>
                 <PageHeader
                     eyebrow="Contributions"
                     title={period.label}
-                    description={`${formatEtb(period.amount_due_snapshot)} per member Â· Due ${period.due_on}`}
+                    description={
+                        shareBasedPeriod
+                            ? `${formatEtb(period.amount_due_snapshot)} per full share · ${period.total_share_units_snapshot} shares · Due ${period.due_on}`
+                            : `${formatEtb(period.amount_due_snapshot)} per member · Due ${period.due_on}`
+                    }
                     icon={DollarSign}
                     backHref={`/groups/${group.id}/contributions`}
                     backLabel="All contribution periods"
@@ -464,7 +471,7 @@ export default function ContributionPeriodShow({
                                         <div>
                                             <div className="text-sm font-semibold">
                                                 {o.member_profile?.full_name ??
-                                                    'â€”'}
+                                                    '--'}
                                             </div>
                                             <div className="font-mono text-xs text-muted-foreground">
                                                 {
@@ -483,6 +490,17 @@ export default function ContributionPeriodShow({
                                     render: (o) => (
                                         <span className="text-xs text-muted-foreground capitalize">
                                             {o.membership?.role}
+                                        </span>
+                                    ),
+                                },
+                                {
+                                    key: 'shares',
+                                    header: 'Shares',
+                                    mobileLabel: 'Shares',
+                                    hideOnMobile: !shareBasedPeriod,
+                                    render: (o) => (
+                                        <span className="font-mono text-sm text-muted-foreground">
+                                            {o.share_units_snapshot}
                                         </span>
                                     ),
                                 },
@@ -525,7 +543,7 @@ export default function ContributionPeriodShow({
                                         if (!payment) {
                                             return (
                                                 <span className="text-xs text-muted-foreground">
-                                                    â€”
+                                                    --
                                                 </span>
                                             );
                                         }
@@ -546,7 +564,7 @@ export default function ContributionPeriodShow({
                                                 <div className="text-[11px] text-muted-foreground">
                                                     {payment.submitted_by
                                                         ?.name ?? 'Staff'}{' '}
-                                                    Â· {payment.paid_on}
+                                                    · {payment.paid_on}
                                                 </div>
                                             </div>
                                         );
@@ -563,23 +581,13 @@ export default function ContributionPeriodShow({
                                         const canRecord =
                                             o.status === 'pending' &&
                                             can('contributions.record');
-                                        const isSelfSubmitted =
-                                            payment &&
-                                            payment.submitted_by_user_id ===
-                                                currentUserId;
-                                        const canVerify =
-                                            o.status === 'submitted' &&
-                                            payment &&
-                                            (isSuperAdmin ||
-                                                !isSelfSubmitted) &&
-                                            can('contributions.verify');
 
                                         return (
                                             <div className="flex flex-wrap items-center justify-end gap-1.5">
                                                 {canRecord && (
                                                     <Button
                                                         size="sm"
-                                                        variant="outline"
+                                                        className="bg-brand-600 text-white hover:bg-brand-700"
                                                         onClick={() =>
                                                             setPayingObligation(
                                                                 o,
@@ -587,47 +595,9 @@ export default function ContributionPeriodShow({
                                                         }
                                                     >
                                                         <CreditCard className="size-3.5" />
-                                                        Record
+                                                        Contribute
                                                     </Button>
                                                 )}
-                                                {canVerify && payment && (
-                                                    <Button
-                                                        size="sm"
-                                                        className="bg-brand-600 text-white hover:bg-brand-700"
-                                                        onClick={() =>
-                                                            setVerifyingPayment(
-                                                                payment,
-                                                            )
-                                                        }
-                                                    >
-                                                        <ShieldCheck className="size-3.5" />
-                                                        Verify
-                                                    </Button>
-                                                )}
-                                                {isSelfSubmitted &&
-                                                    o.status === 'submitted' &&
-                                                    !isSuperAdmin && (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="gap-1 text-[10px]"
-                                                        >
-                                                            <ShieldAlert className="size-3" />
-                                                            Awaiting another
-                                                            verifier
-                                                        </Badge>
-                                                    )}
-                                                {isSelfSubmitted &&
-                                                    o.status === 'submitted' &&
-                                                    isSuperAdmin && (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="gap-1 text-[10px]"
-                                                        >
-                                                            <ShieldCheck className="size-3" />
-                                                            Super admin may
-                                                            verify
-                                                        </Badge>
-                                                    )}
                                             </div>
                                         );
                                     },

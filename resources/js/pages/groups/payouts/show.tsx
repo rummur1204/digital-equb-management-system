@@ -1,4 +1,4 @@
-﻿import { Head, router, setLayoutProps } from '@inertiajs/react';
+import { Head, router, setLayoutProps } from '@inertiajs/react';
 import {
     ArrowUpRight,
     CheckCircle2,
@@ -119,7 +119,7 @@ export default function PayoutShow({
     return (
         <>
             <Head
-                title={`Payout Slot #${payout.payout_sequence} â€” ${group.name}`}
+                title={`Payout Slot #${payout.payout_sequence} -- ${group.name}`}
             />
 
             <PageContainer>
@@ -261,7 +261,7 @@ export default function PayoutShow({
                                 !isSuperAdmin && (
                                     <p className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
                                         <ShieldAlert className="size-3.5" />
-                                        You requested this payout â€” another
+                                        You requested this payout -- another
                                         user must approve it.
                                     </p>
                                 )}
@@ -270,7 +270,7 @@ export default function PayoutShow({
                                 !isSuperAdmin && (
                                     <p className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
                                         <ShieldAlert className="size-3.5" />
-                                        You approved this payout â€” another
+                                        You approved this payout -- another
                                         user must disburse it.
                                     </p>
                                 )}

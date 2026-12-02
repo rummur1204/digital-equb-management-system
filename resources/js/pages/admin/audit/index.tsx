@@ -80,13 +80,13 @@ export default function AuditIndex({ logs, filters, events, users }: Props) {
 
                 <form
                     onSubmit={applyFilters}
-                    className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-5"
+                    className="grid gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-5"
                 >
                     <select
                         name="event"
                         defaultValue={filters.event}
                         aria-label="Filter by event"
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                         <option value="">All events</option>
                         {events.map((event) => (
@@ -100,7 +100,7 @@ export default function AuditIndex({ logs, filters, events, users }: Props) {
                         name="user_id"
                         defaultValue={filters.user_id}
                         aria-label="Filter by actor"
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                         <option value="">All actors</option>
                         {users.map((user) => (

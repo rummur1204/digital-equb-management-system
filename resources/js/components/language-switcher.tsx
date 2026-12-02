@@ -22,7 +22,7 @@ export function LanguageSwitcher({
     showLabel = true,
     className = '',
 }: LanguageSwitcherProps) {
-    const { locale, setLocale, availableLocales, currentConfig } =
+    const { t, locale, setLocale, availableLocales, currentConfig } =
         useTranslation();
 
     return (
@@ -45,7 +45,7 @@ export function LanguageSwitcher({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48 p-1">
                 <div className="px-2 py-1.5 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-                    Select Language
+                    {t('common.selectLanguage')}
                 </div>
                 {availableLocales.map((item) => (
                     <DropdownMenuItem

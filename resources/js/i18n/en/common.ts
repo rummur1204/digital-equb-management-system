@@ -37,4 +37,11 @@ export const common = {
     downloadReceipt: 'Download Receipt',
     refresh: 'Refresh',
     empty: 'No records found',
+    selectLanguage: 'Select Language',
+    backToHome: 'Back to home',
+    skipToContent: 'Skip to content',
+    toggleTheme: 'Toggle color theme',
+    optional: 'Optional',
+    digitalEqubPlatform: 'Digital Equb Platform',
+    digitalEqubSystem: 'Digital Equb Management System',
 };

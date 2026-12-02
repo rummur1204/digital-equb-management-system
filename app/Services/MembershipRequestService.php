@@ -27,22 +27,34 @@ class MembershipRequestService
     /**
      * Request to join a group directly (public groups only).
      */
-    public function requestToJoin(EqubGroup $group, User $user, ?string $notes = null): MembershipRequest
-    {
+    public function requestToJoin(
+        EqubGroup $group,
+        User $user,
+        ?string $notes = null,
+        ?float $requestedShareUnits = null,
+        ?float $preferredContributionAmount = null,
+        ?string $schedulePreference = null,
+    ): MembershipRequest {
         if (! $group->visibility->acceptsOpenRequests()) {
             throw ValidationException::withMessages([
                 'group' => 'This group is not open for direct join requests. An invite code is required.',
             ]);
         }
 
-        return $this->createRequest($group, $user, $notes);
+        return $this->createRequest($group, $user, $notes, $requestedShareUnits, $preferredContributionAmount, $schedulePreference);
     }
 
     /**
      * Request to join a group using an invite code.
      */
-    public function joinByCode(string $code, User $user, ?string $notes = null): MembershipRequest
-    {
+    public function joinByCode(
+        string $code,
+        User $user,
+        ?string $notes = null,
+        ?float $requestedShareUnits = null,
+        ?float $preferredContributionAmount = null,
+        ?string $schedulePreference = null,
+    ): MembershipRequest {
         $group = EqubGroup::where('invite_code', strtoupper(trim($code)))->first();
 
         if (! $group) {
@@ -57,7 +69,7 @@ class MembershipRequestService
             ]);
         }
 
-        return $this->createRequest($group, $user, $notes);
+        return $this->createRequest($group, $user, $notes, $requestedShareUnits, $preferredContributionAmount, $schedulePreference);
     }
 
     /**
@@ -79,6 +91,13 @@ class MembershipRequestService
                 group: $group,
                 profile: $profile,
                 actor: $approver,
+                shareUnits: $request->requested_share_units !== null
+                    ? (float) $request->requested_share_units
+                    : null,
+                preferredContributionAmount: $request->preferred_contribution_amount !== null
+                    ? (float) $request->preferred_contribution_amount
+                    : null,
+                schedulePreference: $request->notes,
             );
 
             $request->update([
@@ -128,8 +147,14 @@ class MembershipRequestService
         });
     }
 
-    private function createRequest(EqubGroup $group, User $user, ?string $notes): MembershipRequest
-    {
+    private function createRequest(
+        EqubGroup $group,
+        User $user,
+        ?string $notes,
+        ?float $requestedShareUnits = null,
+        ?float $preferredContributionAmount = null,
+        ?string $schedulePreference = null,
+    ): MembershipRequest {
         if (! in_array($group->status, EqubGroup::joinableStatuses(), true)) {
             throw ValidationException::withMessages([
                 'group' => 'This group is not accepting new members.',
@@ -167,12 +192,19 @@ class MembershipRequestService
             ]);
         }
 
+        $baseAmount = (float) ($group->activeRule?->contribution_amount ?? 0);
+        $resolvedPreferred = $preferredContributionAmount !== null && $preferredContributionAmount > 0
+            ? round($preferredContributionAmount, 2)
+            : ($baseAmount > 0 ? round($baseAmount * ($requestedShareUnits ?? 1.00), 2) : null);
+
         $membershipRequest = MembershipRequest::create([
             'equb_group_id' => $group->id,
             'member_profile_id' => $profile->id,
             'requested_role' => 'member',
+            'requested_share_units' => $requestedShareUnits ?? ($baseAmount > 0 && $resolvedPreferred ? max(0.01, round($resolvedPreferred / $baseAmount, 2)) : 1.00),
+            'preferred_contribution_amount' => $resolvedPreferred,
             'status' => 'pending',
-            'notes' => $notes,
+            'notes' => $schedulePreference ?? $notes,
         ]);
 
         $this->auditService->log(
@@ -182,14 +214,9 @@ class MembershipRequestService
             equbGroupId: $group->id,
         );
 
-        // Groups configured for automatic admission enroll eligible members
-        // immediately; otherwise an organizer must approve the request.
-        $rule = $group->activeRule;
-
-        if ($rule && $rule->membership_mode === MembershipMode::AutoAdmit) {
-            $this->approve($membershipRequest, $user);
-            $membershipRequest->refresh();
-        }
+        // Automatic enrollment when group has open slots (no manual approval needed).
+        $this->approve($membershipRequest, $user);
+        $membershipRequest->refresh();
 
         return $membershipRequest;
     }

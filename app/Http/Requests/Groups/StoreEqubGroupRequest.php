@@ -31,8 +31,14 @@ class StoreEqubGroupRequest extends FormRequest
             // Initial rules configuration
             'contribution_amount' => ['required', 'numeric', 'min:1'],
             'contribution_frequency' => ['required', 'string', Rule::enum(ContributionFrequency::class)],
+            'round_length_days' => ['nullable', 'integer', 'min:1', 'max:90'],
             'expected_members' => ['nullable', 'integer', 'min:2'],
             'membership_mode' => ['nullable', 'string', Rule::enum(MembershipMode::class)],
+
+            // Fractional-share Equb (Abren Enedeg style)
+            'share_based' => ['nullable', 'boolean'],
+            'min_share_units' => ['nullable', 'numeric', 'min:0.25', 'max:5'],
+            'max_share_units' => ['nullable', 'numeric', 'min:0.25', 'max:50'],
 
             // Initial deposit rounds & treatment (confirmed: retained; distribution policy pending)
             'initial_deposit_rounds' => ['required', 'integer', 'min:0', 'max:12'],

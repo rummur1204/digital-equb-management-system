@@ -1,6 +1,7 @@
 import { Head, Link, setLayoutProps, useForm } from '@inertiajs/react';
-import { ChevronLeft } from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { PageContainer } from '@/components/page-container';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -114,23 +115,13 @@ export default function CreateMember() {
             <Head title="Register Member" />
 
             <PageContainer>
-                <div className="flex items-center gap-3">
-                    <Button asChild variant="outline" size="sm">
-                        <Link href="/members">
-                            <ChevronLeft />
-                            Back
-                        </Link>
-                    </Button>
-                    <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Register New Member
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            Create a central member profile. The member can be
-                            enrolled into Equb groups after registration.
-                        </p>
-                    </div>
-                </div>
+                <PageHeader
+                    title="Register New Member"
+                    description="Create a central member profile. The member can be enrolled into Equb groups after registration."
+                    icon={UserPlus}
+                    backHref="/members"
+                    backLabel="Back"
+                />
 
                 <form onSubmit={submit} className="grid gap-6 lg:grid-cols-3">
                     {/* Personal Information */}
@@ -227,7 +218,7 @@ export default function CreateMember() {
                                     onChange={(e) =>
                                         setData('gender', e.target.value)
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <option value="">Select gender</option>
                                     <option value="male">Male (ወንድ)</option>
@@ -393,7 +384,7 @@ export default function CreateMember() {
                                     onChange={(e) =>
                                         setData('id_type', e.target.value)
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <option value="">None</option>
                                     <option value="national_id">
@@ -453,10 +444,10 @@ export default function CreateMember() {
                     </Card>
 
                     {/* Guarantor 1 (Primary) */}
-                    <Card className="border-emerald-200 bg-emerald-50/30 lg:col-span-2 dark:border-emerald-900 dark:bg-emerald-950/10">
+                    <Card className="border-brand-200 bg-brand-50/30 lg:col-span-2 dark:border-brand-900 dark:bg-brand-950/10">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
-                                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+                                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">
                                     1
                                 </span>
                                 Guarantor (Primary) *
@@ -583,7 +574,7 @@ export default function CreateMember() {
                                             e.target.value,
                                         )
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <option value="">None</option>
                                     <option value="national_id">
@@ -742,7 +733,7 @@ export default function CreateMember() {
                                             e.target.value,
                                         )
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <option value="">None</option>
                                     <option value="national_id">

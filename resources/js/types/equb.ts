@@ -17,9 +17,15 @@ export type MembershipStatus =
     | 'pending'
     | 'active'
     | 'suspended'
+    | 'expired'
     | 'withdrawn'
     | 'expelled';
-export type ContributionFrequency = 'daily' | 'weekly' | 'biweekly' | 'monthly';
+export type ContributionFrequency =
+    | 'daily'
+    | 'weekly'
+    | 'fifteen_days'
+    | 'biweekly'
+    | 'monthly';
 export type RotationMethod = 'predetermined' | 'lottery' | 'committee';
 export type InitialDepositTreatment = 'retained';
 export type GroupVisibility = 'public' | 'private' | 'invite_only';
@@ -103,6 +109,7 @@ export type MemberProfile = {
     created_at: string;
     updated_at: string;
     // Relations (optional — only present when loaded)
+    user?: { id: number; name: string } | null;
     identifications?: MemberIdentification[];
     primary_identification?: MemberIdentification | null;
     verifications?: MemberVerification[];
@@ -121,6 +128,10 @@ export type EqubGroupRule = {
     equb_group_id: number;
     contribution_amount: string;
     contribution_frequency: ContributionFrequency;
+    round_length_days: number | null;
+    share_based: boolean;
+    min_share_units: string;
+    max_share_units: string;
     expected_members: number;
     initial_deposit_rounds: number;
     initial_deposit_amount: string;
@@ -137,7 +148,16 @@ export type EqubGroupRule = {
     terms_and_conditions: string | null;
     is_active: boolean;
     version: number;
+    approval_status:
+        | 'active'
+        | 'pending'
+        | 'approved'
+        | 'rejected'
+        | 'superseded';
+    change_note: string | null;
+    activated_at: string | null;
     configured_by?: { id: number; name: string } | null;
+    approver?: { id: number; name: string } | null;
     // Computed accessors from PHP model
     estimated_pot_amount?: number;
     total_initial_deposit_per_member?: number;
@@ -149,8 +169,11 @@ export type EqubMembership = {
     member_profile_id: number;
     membership_number: string;
     role: GroupRole;
+    share_units: string;
     payout_order_number: number | null;
     status: MembershipStatus;
+    status_reason: string | null;
+    status_changed_at: string | null;
     joined_at: string;
     terms_accepted_at: string | null;
     approved_by?: { id: number; name: string } | null;
@@ -169,10 +192,20 @@ export type EqubGroup = {
     visibility: GroupVisibility;
     invite_code: string | null;
     status: GroupStatus;
+    status_reason: string | null;
+    suspended_from_status: string | null;
+    status_changed_at: string | null;
+    closed_at: string | null;
+    settlement_snapshot: Record<string, unknown> | null;
     max_members: number;
     created_at: string;
     updated_at: string;
     created_by?: { id: number; name: string } | null;
+    staff_users?: Array<{
+        id: number;
+        name: string;
+        pivot: { role: GroupRole; is_active: boolean };
+    }>;
     // Relations (optional)
     active_rule?: EqubGroupRule | null;
     rules?: EqubGroupRule[];
@@ -222,6 +255,7 @@ export const GROUP_ROLE_LABELS: Record<GroupRole, string> = {
 export const FREQUENCY_LABELS: Record<ContributionFrequency, string> = {
     daily: 'Daily',
     weekly: 'Weekly',
+    fifteen_days: 'Every 15 days',
     biweekly: 'Bi-Weekly',
     monthly: 'Monthly',
 };
@@ -348,6 +382,8 @@ export type ContributionPeriod = {
     closes_on: string;
     status: 'pending' | 'open' | 'closed' | 'locked';
     amount_due_snapshot: string;
+    total_share_units_snapshot: string;
+    pot_amount_snapshot: string;
     grace_days_snapshot: number;
     verified_count?: number;
     total_obligations_count?: number;
@@ -360,6 +396,7 @@ export type ContributionObligation = {
     equb_membership_id: number;
     member_profile_id: number;
     amount_due: string;
+    share_units_snapshot: string;
     amount_paid: string;
     due_on: string;
     grace_days: number;
@@ -416,6 +453,10 @@ export type Payout = {
     member_profile_id: number;
     payout_sequence: number;
     amount: string;
+    share_units: string;
+    total_share_units_snapshot: string | null;
+    pot_amount_snapshot: string | null;
+    payout_basis: 'flat' | 'share_proportional';
     currency: string;
     status: PayoutStatus;
     method: string | null;
@@ -456,6 +497,8 @@ export type LotteryDrawParticipant = {
     equb_membership_id: number;
     is_eligible: boolean;
     exclusion_reason: string | null;
+    share_units: string;
+    weight: string;
     membership?: EqubMembership;
 };
 
@@ -468,6 +511,8 @@ export type LotteryDraw = {
     winning_membership_id: number | null;
     eligible_participants: number[] | null;
     eligible_count: number;
+    total_weight: string;
+    pool_amount_snapshot: string;
     draw_method: 'random_server' | 'committee' | 'predetermined';
     random_seed: string | null;
     draw_evidence: Record<string, unknown> | null;
@@ -484,4 +529,109 @@ export type LotteryDraw = {
     conducted_by_user?: { id: number; name: string } | null;
     participants?: LotteryDrawParticipant[];
     payouts?: Payout[];
+};
+
+// ---------------------------------------------------------------------------
+// P1: agreements, lifecycle, complaints, refunds and platform settings
+// ---------------------------------------------------------------------------
+export type GroupAgreement = {
+    id: number;
+    title: string;
+    version: number;
+    terms: string;
+    is_active: boolean;
+    published_at: string | null;
+    published_by?: { id: number; name: string } | null;
+    accepted_count: number;
+};
+
+export type ComplaintStatus = 'open' | 'in_review' | 'resolved' | 'rejected';
+export type ComplaintPriority = 'low' | 'normal' | 'high';
+export type ComplaintCategory =
+    | 'payment'
+    | 'payout'
+    | 'penalty'
+    | 'membership'
+    | 'other';
+
+export type Complaint = {
+    id: number;
+    reference: string;
+    equb_group_id: number | null;
+    user_id: number;
+    member_profile_id: number | null;
+    subject: string;
+    category: ComplaintCategory;
+    description: string;
+    evidence_reference: string | null;
+    status: ComplaintStatus;
+    priority: ComplaintPriority;
+    assigned_to_user_id: number | null;
+    resolution_note: string | null;
+    resolved_by_user_id: number | null;
+    resolved_at: string | null;
+    created_at: string;
+    updated_at: string;
+    group?: { id: number; name: string } | null;
+    submitter?: { id: number; name: string } | null;
+    member_profile?: MemberProfile | null;
+    assignee?: { id: number; name: string } | null;
+    resolver?: { id: number; name: string } | null;
+    refunds?: Refund[];
+};
+
+export type RefundStatus = 'pending' | 'approved' | 'processed' | 'rejected';
+
+export type Refund = {
+    id: number;
+    reference: string;
+    equb_group_id: number;
+    payment_id: number | null;
+    payout_id: number | null;
+    complaint_id: number | null;
+    member_profile_id: number;
+    amount: string;
+    reason: string;
+    status: RefundStatus;
+    requested_by_user_id: number | null;
+    approved_by_user_id: number | null;
+    processed_by_user_id: number | null;
+    approved_at: string | null;
+    processed_at: string | null;
+    journal_entry_id: number | null;
+    notes: string | null;
+    created_at: string;
+    updated_at: string;
+    group?: { id: number; name: string } | null;
+    member_profile?: MemberProfile | null;
+    payment?: Payment | null;
+    payout?: Payout | null;
+    complaint?: Complaint | null;
+    requester?: { id: number; name: string } | null;
+    approver?: { id: number; name: string } | null;
+    processor?: { id: number; name: string } | null;
+    journal_entry?: {
+        id: number;
+        entry_number: string;
+        entry_date: string;
+        description: string;
+        reversal_of_id: number | null;
+        lines?: Array<{
+            id: number;
+            line_number: number;
+            debit: string;
+            credit: string;
+            memo: string | null;
+            account?: { id: number; code: string; name: string } | null;
+        }>;
+    } | null;
+};
+
+export type PlatformSetting = {
+    id: number;
+    key: string;
+    label: string;
+    value: string | null;
+    type: string;
+    is_public: boolean;
 };

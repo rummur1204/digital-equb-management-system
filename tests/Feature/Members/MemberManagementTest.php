@@ -90,7 +90,7 @@ class MemberManagementTest extends TestCase
         ]);
     }
 
-    public function test_duplicate_phone_number_is_rejected()
+    public function test_multiple_members_can_share_a_phone_number()
     {
         MemberProfile::create([
             'member_number' => 'EQB-M-00001',
@@ -105,13 +105,14 @@ class MemberManagementTest extends TestCase
 
         $response = $this->actingAs($this->admin)->post(route('members.store'), [
             'first_name' => 'New',
-            'middle_name' => 'Duplicate',
+            'middle_name' => 'Shared',
             'last_name' => 'Phone',
-            'phone' => '+251911223344', // Duplicate phone in international format
+            'phone' => '+251911223344',
             'address_city' => 'Addis Ababa',
         ]);
 
-        $response->assertSessionHasErrors('phone');
+        $response->assertSessionHasNoErrors();
+        $this->assertSame(2, MemberProfile::where('phone_normalized', '+251911223344')->count());
     }
 
     public function test_authorized_user_can_verify_member_kyc()

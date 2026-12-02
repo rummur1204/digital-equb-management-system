@@ -6,6 +6,7 @@ use App\Enums\GroupRole;
 use App\Enums\GroupStatus;
 use App\Enums\GroupVisibility;
 use App\Enums\MembershipStatus;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +27,9 @@ class EqubGroup extends Model
             'status' => GroupStatus::class,
             'visibility' => GroupVisibility::class,
             'max_members' => 'integer',
+            'settlement_snapshot' => 'array',
+            'status_changed_at' => 'datetime',
+            'closed_at' => 'datetime',
         ];
     }
 
@@ -203,6 +207,30 @@ class EqubGroup extends Model
         return $this->hasMany(JournalEntry::class)->orderByDesc('entry_date');
     }
 
+    /**
+     * @return HasMany<GroupAgreement, $this>
+     */
+    public function agreements(): HasMany
+    {
+        return $this->hasMany(GroupAgreement::class)->orderByDesc('version');
+    }
+
+    /**
+     * @return HasMany<Complaint, $this>
+     */
+    public function complaints(): HasMany
+    {
+        return $this->hasMany(Complaint::class)->orderByDesc('id');
+    }
+
+    /**
+     * @return HasMany<Refund, $this>
+     */
+    public function refunds(): HasMany
+    {
+        return $this->hasMany(Refund::class)->orderByDesc('id');
+    }
+
     public function scopeSearch($query, ?string $term)
     {
         if (blank($term)) {
@@ -230,6 +258,50 @@ class EqubGroup extends Model
     }
 
     /**
+     * Groups a person may see: public groups open for joining, plus groups
+     * they created, joined, requested, or staff. Managers see everything.
+     */
+    public function scopeVisibleTo($query, ?User $user, bool $includeAll = false)
+    {
+        if ($includeAll || $user?->isSuperAdmin() || $user?->can('groups.view_any')) {
+            return $query;
+        }
+
+        if ($user === null) {
+            return $query->discoverable();
+        }
+
+        return $query->where(function ($query) use ($user) {
+            $query->discoverable()
+                ->orWhere(fn ($related) => $related->relatedTo($user));
+        });
+    }
+
+    /**
+     * Groups connected to a person through creation, staff, membership, or a
+     * pending request.
+     */
+    public function scopeRelatedTo($query, User $user)
+    {
+        $profileId = $user->memberProfile?->id;
+
+        return $query->where(function ($query) use ($user, $profileId) {
+            $query->where('created_by_user_id', $user->id)
+                ->orWhereHas('staffUsers', fn ($staff) => $staff
+                    ->where('user_id', $user->id)
+                    ->where('is_active', true));
+
+            if ($profileId !== null) {
+                $query->orWhereHas('memberships', fn ($membership) => $membership
+                    ->where('member_profile_id', $profileId))
+                    ->orWhereHas('requests', fn ($request) => $request
+                        ->where('member_profile_id', $profileId)
+                        ->where('status', 'pending'));
+            }
+        });
+    }
+
+    /**
      * @return array<int, GroupStatus>
      */
     public static function joinableStatuses(): array
@@ -245,6 +317,14 @@ class EqubGroup extends Model
     {
         return $this->visibility === GroupVisibility::Public
             && in_array($this->status, self::joinableStatuses(), true);
+    }
+
+    /**
+     * A suspended, completed or cancelled group cannot accept new money movement.
+     */
+    public function isOperational(): bool
+    {
+        return in_array($this->status, self::joinableStatuses(), true);
     }
 
     public function isFull(): bool

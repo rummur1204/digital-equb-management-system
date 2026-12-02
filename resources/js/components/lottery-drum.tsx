@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Confetti } from '@/components/confetti';
+import { formatEtb } from '@/components/money';
 import {
     AlertTriangle,
     Loader2,
@@ -19,6 +20,8 @@ interface EligibleMember {
     full_name: string;
     membership_number: string;
     role: string;
+    share_units?: number;
+    payout_amount?: number;
 }
 
 interface LotteryDrumProps {
@@ -249,6 +252,8 @@ export function LotteryDrum({
                     full_name: data.winner_name ?? 'Unknown',
                     membership_number: data.winner_membership_number ?? '',
                     role: data.winner_role ?? 'member',
+                    share_units: data.winner_share_units,
+                    payout_amount: data.payout_amount,
                 });
                 setPhase('spinning');
                 stopRef.current = setTimeout(() => setPhase('zooming'), 2000);
@@ -310,6 +315,8 @@ export function LotteryDrum({
                     full_name: data.winner_name ?? 'Unknown',
                     membership_number: data.winner_membership_number ?? '',
                     role: data.winner_role ?? 'member',
+                    share_units: data.winner_share_units,
+                    payout_amount: data.payout_amount,
                 });
                 setPhase('spinning');
                 stopRef.current = setTimeout(() => setPhase('zooming'), 2000);
@@ -553,6 +560,13 @@ export function LotteryDrum({
                         <Badge className="bg-emerald-600 text-white">
                             Payout Slot #{payoutSequence}
                         </Badge>
+                        {winner.payout_amount !== undefined && (
+                            <Badge className="bg-brand-600 text-white">
+                                {formatEtb(winner.payout_amount)}
+                                {winner.share_units !== undefined &&
+                                    ` · ${winner.share_units} share${winner.share_units === 1 ? '' : 's'}`}
+                            </Badge>
+                        )}
                         <Badge variant="outline" className="capitalize">
                             {winner.role}
                         </Badge>

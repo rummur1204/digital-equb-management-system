@@ -1,145 +1,98 @@
-import { Link, usePage } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    BookOpenCheck,
-    ReceiptText,
-    ShieldCheck,
-    Shuffle,
-} from 'lucide-react';
+import { Link } from '@inertiajs/react';
+import { ArrowLeft, Moon, Sun } from 'lucide-react';
 import AuthLogo from '@/components/auth-logo';
+import { LanguageSwitcher } from '@/components/language-switcher';
+import { useAppearance } from '@/hooks/use-appearance';
+import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
-const HIGHLIGHTS = [
-    {
-        icon: ReceiptText,
-        title: 'Clear obligations',
-        description: 'See what is paid, pending, or overdue at a glance.',
-    },
-    {
-        icon: Shuffle,
-        title: 'Verifiable draws',
-        description:
-            'Eligibility and lottery results are recorded on the server.',
-    },
-    {
-        icon: BookOpenCheck,
-        title: 'Complete financial trail',
-        description:
-            'Deposits, contributions, and payouts stay distinct and auditable.',
-    },
-];
+const MAX_WIDTH_CLASSES = {
+    md: 'max-w-md',
+    lg: 'max-w-lg',
+    '2xl': 'max-w-2xl',
+} as const;
 
 export default function AuthSplitLayout({
     children,
     title,
     description,
+    maxWidth = 'md',
 }: AuthLayoutProps) {
-    const { name } = usePage().props;
+    const { t } = useTranslation();
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+
+    const toggleTheme = () => {
+        updateAppearance(resolvedAppearance === 'dark' ? 'light' : 'dark');
+    };
 
     return (
-        <div className="grid min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(480px,0.9fr)]">
-            <div className="relative hidden flex-col justify-between overflow-hidden bg-charcoal px-10 py-10 text-white lg:flex xl:px-16">
-                <div className="absolute inset-y-0 left-0 w-1 bg-brand-600" />
-                <div className="relative">
-                    <Link
-                        href={home()}
-                        className="inline-flex items-center gap-3"
-                    >
-                        <AuthLogo size={10} />
-                        <span className="text-lg font-semibold">{name}</span>
-                    </Link>
-                </div>
-
-                <div className="relative max-w-lg py-12">
-                    <p className="text-xs font-bold tracking-[0.18em] text-brand-400 uppercase">
-                        Digital Equb Platform
-                    </p>
-                    <h2 className="mt-4 text-3xl font-bold tracking-tight xl:text-4xl">
-                        Community savings, run by the people in the circle.
-                    </h2>
-                    <p className="mt-4 text-sm leading-relaxed text-white/65">
-                        Register, discover groups, coordinate contributions, and
-                        follow every payout without waiting for a central
-                        administrator.
-                    </p>
-
-                    <div className="mt-10 space-y-3">
-                        {HIGHLIGHTS.map(
-                            ({
-                                icon: Icon,
-                                title: itemTitle,
-                                description: itemDescription,
-                            }) => (
-                                <div
-                                    key={itemTitle}
-                                    className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3"
-                                >
-                                    <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-500/15 text-brand-300">
-                                        <Icon className="size-4" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-medium text-white">
-                                            {itemTitle}
-                                        </p>
-                                        <p className="mt-0.5 text-xs text-white/55">
-                                            {itemDescription}
-                                        </p>
-                                    </div>
-                                </div>
-                            ),
-                        )}
-                    </div>
-                </div>
-
-                <div className="relative flex items-center gap-2 text-xs text-white/45">
-                    <ShieldCheck className="size-4 text-brand-400" />
-                    Non-custodial coordination · Immutable financial record
-                </div>
-            </div>
-
-            <div className="flex flex-col bg-background px-4 py-6 sm:px-8 lg:px-12 xl:px-16">
-                <div className="flex items-center justify-between">
-                    <Link
-                        href={home()}
-                        className="inline-flex items-center gap-2 lg:hidden"
-                    >
-                        <AuthLogo size={9} />
-                        <span className="text-sm font-semibold text-foreground">
-                            {name}
-                        </span>
-                    </Link>
+        <div className="flex min-h-svh flex-col items-center justify-center bg-surface px-4 py-8 sm:px-6 dark:bg-background">
+            <div className={cn('w-full', MAX_WIDTH_CLASSES[maxWidth])}>
+                <div className="mb-5 flex items-center justify-between gap-3">
                     <Link
                         href={home()}
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                     >
                         <ArrowLeft className="size-3.5" />
-                        Back to home
+                        {t('common.backToHome')}
                     </Link>
-                </div>
 
-                <div className="flex flex-1 items-center justify-center py-8">
-                    <div className="w-full max-w-md">
-                        <div className="mb-7">
-                            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                                {title || 'Digital Equb Platform'}
-                            </h1>
-                            {description && (
-                                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                                    {description}
-                                </p>
-                            )}
-                        </div>
-
-                        <div className="rounded-2xl border border-border/70 bg-card p-6 shadow-sm sm:p-8">
-                            {children}
-                        </div>
-
-                        <p className="mt-6 text-center text-xs text-muted-foreground">
-                            © {new Date().getFullYear()} Digital Equb Platform
-                        </p>
+                    <div className="flex items-center gap-2">
+                        <LanguageSwitcher variant="ghost" size="sm" showLabel />
+                        <button
+                            type="button"
+                            onClick={toggleTheme}
+                            aria-label={t('common.toggleTheme')}
+                            className="inline-flex h-7 w-12 items-center rounded-full border border-border/70 bg-card p-0.5 transition-colors hover:border-border"
+                        >
+                            <span
+                                className={cn(
+                                    'flex size-5.5 items-center justify-center rounded-full bg-muted text-foreground shadow-xs transition-transform',
+                                    resolvedAppearance === 'dark'
+                                        ? 'translate-x-5'
+                                        : 'translate-x-0',
+                                )}
+                            >
+                                {resolvedAppearance === 'dark' ? (
+                                    <Moon className="size-3.5" />
+                                ) : (
+                                    <Sun className="size-3.5" />
+                                )}
+                            </span>
+                        </button>
                     </div>
                 </div>
+
+                <div className="rounded-2xl border border-border bg-card p-6 shadow-sm sm:p-8">
+                    <div className="mb-6 flex flex-col items-center text-center">
+                        <Link
+                            href={home()}
+                            className="mb-4 inline-flex items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            aria-label="Abren Enedeg Equb"
+                        >
+                            <AuthLogo size="lg" />
+                        </Link>
+                        {title && (
+                            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                                {title}
+                            </h1>
+                        )}
+                        {description && (
+                            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                                {description}
+                            </p>
+                        )}
+                    </div>
+
+                    {children}
+                </div>
+
+                <p className="mt-6 text-center text-xs text-muted-foreground">
+                    © {new Date().getFullYear()} Abren Enedeg Equb ·{' '}
+                    {t('common.digitalEqubSystem')}
+                </p>
             </div>
         </div>
     );

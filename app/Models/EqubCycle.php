@@ -17,6 +17,7 @@ class EqubCycle extends Model
     protected $fillable = [
         'equb_group_id',
         'cycle_number',
+        'total_rounds',
         'status',
         'rule_version_id',
         'rule_snapshot',
@@ -33,6 +34,7 @@ class EqubCycle extends Model
     {
         return [
             'status' => CycleStatus::class,
+            'total_rounds' => 'integer',
             'rule_snapshot' => 'array',
             'started_on' => 'date',
             'deposit_stage_closed_on' => 'date',
@@ -72,6 +74,14 @@ class EqubCycle extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class, 'equb_cycle_id');
+    }
+
+    /**
+     * @return HasMany<ContributionPeriod, $this>
+     */
+    public function contributionPeriods(): HasMany
+    {
+        return $this->hasMany(ContributionPeriod::class, 'equb_cycle_id')->orderBy('sequence');
     }
 
     /**

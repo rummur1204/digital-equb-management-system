@@ -107,9 +107,15 @@ class DepositRoundController extends Controller
 
     public function submitPayment(SubmitDepositPaymentRequest $request, EqubGroup $group, DepositObligation $obligation): RedirectResponse
     {
-        $this->depositService->recordDepositPayment($obligation, $request->validated(), $request->user());
+        $user = $request->user();
+        $isStaff = $user->hasGroupPermission($group, 'deposits.generate') || $user->hasGroupPermission($group, 'groups.update');
+        if (! $isStaff && $obligation->member_profile_id !== $user->memberProfile?->id) {
+            abort(403, 'You can only submit deposit payments for your own membership.');
+        }
 
-        return back()->with('success', 'Deposit payment recorded and queued for verification.');
+        $this->depositService->recordDepositPayment($obligation, $request->validated(), $user);
+
+        return back()->with('success', 'Deposit payment recorded and confirmed.');
     }
 
     public function verifyPayment(VerifyDepositPaymentRequest $request, EqubGroup $group, Payment $payment): RedirectResponse

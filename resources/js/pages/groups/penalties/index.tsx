@@ -1,12 +1,25 @@
-﻿import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
+import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle, Clock, Shield } from 'lucide-react';
 import { useState } from 'react';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { SummaryCard } from '@/components/summary-card';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useTranslation } from '@/hooks/use-translation';
-import { EqubGroup } from '@/types/equb';
+import type { EqubGroup } from '@/types/equb';
 
 interface PenaltyWaiverRequest {
     id: number;
@@ -65,56 +78,57 @@ function AssessPenaltiesModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="w-full max-w-md rounded-2xl bg-background shadow-2xl">
-                <div className="border-b px-6 py-4">
-                    <h2 className="text-lg font-semibold">
-                        {t('penalties.assessPenalties')}
-                    </h2>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
+        <Dialog
+            open
+            onOpenChange={(open) => {
+                if (!open) {
+                    onClose();
+                }
+            }}
+        >
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{t('penalties.assessPenalties')}</DialogTitle>
+                    <DialogDescription>
                         {t('penalties.assessDesc')}
-                    </p>
-                </div>
-                <form onSubmit={submit} className="space-y-4 p-6">
-                    <div>
-                        <label className="mb-1.5 block text-sm font-medium">
+                    </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={submit} className="space-y-4">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="assessment-period-date">
                             {t('penalties.periodDate')}
-                        </label>
-                        <input
+                        </Label>
+                        <Input
+                            id="assessment-period-date"
                             type="date"
                             value={form.data.period_date}
-                            onChange={(e) =>
-                                form.setData('period_date', e.target.value)
+                            onChange={(event) =>
+                                form.setData('period_date', event.target.value)
                             }
-                            className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none"
                         />
                         {form.errors.period_date && (
-                            <p className="mt-1 text-xs text-destructive">
+                            <p className="text-xs text-destructive">
                                 {form.errors.period_date}
                             </p>
                         )}
                     </div>
-                    <div className="flex gap-3 pt-2">
-                        <button
+                    <DialogFooter>
+                        <Button
                             type="button"
+                            variant="outline"
                             onClick={onClose}
-                            className="flex-1 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
                         >
                             {t('common.cancel')}
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={form.processing}
-                            className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-                        >
+                        </Button>
+                        <Button type="submit" disabled={form.processing}>
                             {form.processing
                                 ? t('common.loading')
                                 : t('penalties.assessPenalties')}
-                        </button>
-                    </div>
+                        </Button>
+                    </DialogFooter>
                 </form>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -138,58 +152,60 @@ function WaiverRequestModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="w-full max-w-md rounded-2xl bg-background shadow-2xl">
-                <div className="border-b px-6 py-4">
-                    <h2 className="text-lg font-semibold">
-                        {t('penalties.requestWaiver')}
-                    </h2>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
-                        {penalty.member_profile?.full_name} â€” ETB{' '}
-                        {parseFloat(penalty.amount).toLocaleString()}
-                    </p>
-                </div>
-                <form onSubmit={submit} className="space-y-4 p-6">
-                    <div>
-                        <label className="mb-1.5 block text-sm font-medium">
+        <Dialog
+            open
+            onOpenChange={(open) => {
+                if (!open) {
+                    onClose();
+                }
+            }}
+        >
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{t('penalties.requestWaiver')}</DialogTitle>
+                    <DialogDescription>
+                        {penalty.member_profile?.full_name} —{' '}
+                        {formatEtb(penalty.amount)}
+                    </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={submit} className="space-y-4">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="waiver-reason">
                             {t('penalties.waiverReason')}
-                        </label>
+                        </Label>
                         <textarea
+                            id="waiver-reason"
                             value={form.data.reason}
-                            onChange={(e) =>
-                                form.setData('reason', e.target.value)
+                            onChange={(event) =>
+                                form.setData('reason', event.target.value)
                             }
                             rows={4}
-                            placeholder="Explain why this penalty should be waivedâ€¦"
-                            className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none"
+                            placeholder={t('penalties.waiverReason')}
+                            className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         />
                         {form.errors.reason && (
-                            <p className="mt-1 text-xs text-destructive">
+                            <p className="text-xs text-destructive">
                                 {form.errors.reason}
                             </p>
                         )}
                     </div>
-                    <div className="flex gap-3 pt-2">
-                        <button
+                    <DialogFooter>
+                        <Button
                             type="button"
+                            variant="outline"
                             onClick={onClose}
-                            className="flex-1 rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
                         >
                             {t('common.cancel')}
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={form.processing}
-                            className="flex-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-                        >
+                        </Button>
+                        <Button type="submit" disabled={form.processing}>
                             {form.processing
                                 ? t('common.loading')
                                 : t('common.submit')}
-                        </button>
-                    </div>
+                        </Button>
+                    </DialogFooter>
                 </form>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -216,65 +232,73 @@ function ReviewWaiverModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-            <div className="w-full max-w-md rounded-2xl bg-background shadow-2xl">
-                <div className="border-b px-6 py-4">
-                    <h2 className="text-lg font-semibold">
-                        {t('penalties.reviewWaiver')}
-                    </h2>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
+        <Dialog
+            open
+            onOpenChange={(open) => {
+                if (!open) {
+                    onClose();
+                }
+            }}
+        >
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>{t('penalties.reviewWaiver')}</DialogTitle>
+                    <DialogDescription>
                         {t('penalties.waiverRequests')} #{waiver.id}
-                    </p>
-                </div>
-                <div className="space-y-4 p-6">
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
                     <div className="rounded-lg bg-muted/50 p-4 text-sm">
                         <p className="font-medium text-muted-foreground">
                             {t('penalties.waiverReason')}:
                         </p>
                         <p className="mt-1">{waiver.reason}</p>
                     </div>
-                    <div>
-                        <label className="mb-1.5 block text-sm font-medium">
+                    <div className="space-y-1.5">
+                        <Label htmlFor="reviewer-notes">
                             {t('penalties.reviewerNotes')}
-                        </label>
+                        </Label>
                         <textarea
+                            id="reviewer-notes"
                             value={form.data.reviewer_notes}
-                            onChange={(e) =>
-                                form.setData('reviewer_notes', e.target.value)
+                            onChange={(event) =>
+                                form.setData(
+                                    'reviewer_notes',
+                                    event.target.value,
+                                )
                             }
                             rows={3}
-                            placeholder="Add notesâ€¦"
-                            className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:outline-none"
+                            placeholder={t('penalties.reviewerNotes')}
+                            className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         />
                     </div>
-                    <div className="flex gap-3 pt-2">
-                        <button
+                    <DialogFooter>
+                        <Button
                             type="button"
+                            variant="outline"
                             onClick={onClose}
-                            className="rounded-lg border px-4 py-2 text-sm font-medium hover:bg-muted"
                         >
                             {t('common.cancel')}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                             type="button"
+                            variant="destructive"
                             disabled={form.processing}
                             onClick={() => submit('rejected')}
-                            className="flex-1 rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
                         >
                             {t('common.rejected')}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                             type="button"
                             disabled={form.processing}
                             onClick={() => submit('approved')}
-                            className="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50"
                         >
                             {t('common.approved')}
-                        </button>
-                    </div>
+                        </Button>
+                    </DialogFooter>
                 </div>
-            </div>
-        </div>
+            </DialogContent>
+        </Dialog>
     );
 }
 
@@ -290,16 +314,7 @@ export default function PenaltiesIndex({
     const [reviewTarget, setReviewTarget] =
         useState<PenaltyWaiverRequest | null>(null);
 
-    const formatMoney = (val: string | number) =>
-        `ETB ${parseFloat(String(val)).toLocaleString('en-ET', { minimumFractionDigits: 2 })}`;
-
     const settle = (penalty: Penalty) => {
-        if (
-            !confirm(
-                `Settle penalty of ${formatMoney(penalty.amount)} for ${penalty.member_profile?.full_name}?`,
-            )
-        )
-            return;
         router.post(
             `/groups/${group.id}/penalties/${penalty.id}/settle`,
             { payment_method: 'cash' },
@@ -342,7 +357,7 @@ export default function PenaltiesIndex({
 
     return (
         <>
-            <Head title={`${t('penalties.title')} â€” ${group.name}`} />
+            <Head title={`${t('penalties.title')} -- ${group.name}`} />
             {showAssessModal && (
                 <AssessPenaltiesModal
                     group={group}
@@ -369,13 +384,10 @@ export default function PenaltiesIndex({
                     title={t('penalties.title')}
                     description={t('penalties.subtitle')}
                     actions={
-                        <button
-                            onClick={() => setShowAssessModal(true)}
-                            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-                        >
+                        <Button onClick={() => setShowAssessModal(true)}>
                             <AlertTriangle className="h-4 w-4" />
                             {t('penalties.assessPenalties')}
-                        </button>
+                        </Button>
                     }
                 />
 
@@ -385,13 +397,13 @@ export default function PenaltiesIndex({
                         label={t('penalties.totalPenalties')}
                         value={String(summary.total)}
                         icon={AlertTriangle}
-                        hint={`${formatMoney(summary.total_amount)} total`}
+                        hint={`${formatEtb(summary.total_amount)} total`}
                     />
                     <SummaryCard
                         label={t('penalties.pendingPenalties')}
                         value={String(summary.pending)}
                         icon={Clock}
-                        hint={`${formatMoney(summary.pending_amount)} outstanding`}
+                        hint={`${formatEtb(summary.pending_amount)} outstanding`}
                     />
                     <SummaryCard
                         label={t('penalties.paidPenalties')}
@@ -408,7 +420,7 @@ export default function PenaltiesIndex({
                 </div>
 
                 {/* Penalties Table */}
-                <div className="w-full overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
+                <div className="w-full overflow-hidden rounded-2xl border border-border/70 bg-card shadow-none">
                     <div className="border-b px-6 py-4">
                         <h2 className="text-base font-semibold">
                             {t('penalties.penaltiesList')}
@@ -458,15 +470,13 @@ export default function PenaltiesIndex({
                                             >
                                                 <td className="px-6 py-3 font-medium">
                                                     {penalty.member_profile
-                                                        ?.full_name ?? 'â€”'}
+                                                        ?.full_name ?? '--'}
                                                 </td>
                                                 <td className="max-w-xs px-6 py-3 text-muted-foreground">
                                                     {penalty.reason}
                                                 </td>
                                                 <td className="px-6 py-3 font-semibold tabular-nums">
-                                                    {formatMoney(
-                                                        penalty.amount,
-                                                    )}
+                                                    {formatEtb(penalty.amount)}
                                                 </td>
                                                 <td className="px-6 py-3">
                                                     <span
@@ -484,33 +494,51 @@ export default function PenaltiesIndex({
                                                 <td className="px-6 py-3">
                                                     {penalty.status ===
                                                         'pending' && (
-                                                        <div className="flex gap-2">
+                                                        <div className="flex flex-wrap gap-2">
                                                             {!penalty.waiver_request && (
-                                                                <button
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    variant="outline"
                                                                     onClick={() =>
                                                                         setWaiverTarget(
                                                                             penalty,
                                                                         )
                                                                     }
-                                                                    className="rounded-lg border px-2.5 py-1 text-xs font-medium hover:bg-muted"
                                                                 >
                                                                     {t(
                                                                         'penalties.requestWaiver',
                                                                     )}
-                                                                </button>
+                                                                </Button>
                                                             )}
-                                                            <button
-                                                                onClick={() =>
+                                                            <ConfirmDialog
+                                                                trigger={
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        className="bg-brand-600 text-white hover:bg-brand-700"
+                                                                    >
+                                                                        {t(
+                                                                            'penalties.settlePenalty',
+                                                                        )}
+                                                                    </Button>
+                                                                }
+                                                                title={t(
+                                                                    'penalties.settlePenalty',
+                                                                )}
+                                                                description={`Settle penalty of ${formatEtb(penalty.amount)} for ${penalty.member_profile?.full_name ?? '—'}?`}
+                                                                confirmLabel={t(
+                                                                    'common.confirm',
+                                                                )}
+                                                                destructive={
+                                                                    false
+                                                                }
+                                                                onConfirm={() =>
                                                                     settle(
                                                                         penalty,
                                                                     )
                                                                 }
-                                                                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700"
-                                                            >
-                                                                {t(
-                                                                    'penalties.settlePenalty',
-                                                                )}
-                                                            </button>
+                                                            />
                                                         </div>
                                                     )}
                                                 </td>
@@ -526,7 +554,7 @@ export default function PenaltiesIndex({
                 {/* Pending Waiver Requests */}
                 {waiverRequests.filter((w) => w.status === 'pending').length >
                     0 && (
-                    <div className="w-full overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs">
+                    <div className="w-full overflow-hidden rounded-2xl border border-border/70 bg-card shadow-none">
                         <div className="border-b px-6 py-4">
                             <h2 className="text-base font-semibold">
                                 {t('penalties.waiverRequests')}
@@ -558,13 +586,15 @@ export default function PenaltiesIndex({
                                                 {w.reason}
                                             </p>
                                         </div>
-                                        <button
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
                                             onClick={() => setReviewTarget(w)}
-                                            className="inline-flex items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted"
                                         >
                                             <Shield className="h-3 w-3" />
                                             {t('common.review')}
-                                        </button>
+                                        </Button>
                                     </div>
                                 ))}
                         </div>

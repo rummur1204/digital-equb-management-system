@@ -38,6 +38,11 @@ export const STATUS_META: Record<string, StatusMeta> = {
     },
     locked: { label: 'Locked', badge: redBadge, dot: 'bg-red-500' },
     suspended: { label: 'Suspended', badge: redBadge, dot: 'bg-red-500' },
+    expired: {
+        label: 'Expired',
+        badge: slateMutedBadge,
+        dot: 'bg-slate-400',
+    },
     withdrawn: {
         label: 'Withdrawn',
         badge: slateMutedBadge,
@@ -62,6 +67,28 @@ export const STATUS_META: Record<string, StatusMeta> = {
     closed: { label: 'Closed', badge: slateBadge, dot: 'bg-slate-400' },
     completed: { label: 'Completed', badge: brandBadge, dot: 'bg-brand-500' },
     cancelled: { label: 'Cancelled', badge: redBadge, dot: 'bg-red-500' },
+
+    // Agreements, rule proposals, complaints and refunds
+    in_review: {
+        label: 'In Review',
+        badge: blueBadge,
+        dot: 'bg-blue-500',
+    },
+    resolved: {
+        label: 'Resolved',
+        badge: brandBadge,
+        dot: 'bg-brand-500',
+    },
+    processed: {
+        label: 'Processed',
+        badge: brandBadge,
+        dot: 'bg-brand-500',
+    },
+    superseded: {
+        label: 'Superseded',
+        badge: slateMutedBadge,
+        dot: 'bg-slate-400',
+    },
 
     // Payments / obligations
     verified: { label: 'Verified', badge: brandBadge, dot: 'bg-brand-500' },

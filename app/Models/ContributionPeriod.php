@@ -23,6 +23,8 @@ class ContributionPeriod extends Model
         'closes_on',
         'status',
         'amount_due_snapshot',
+        'total_share_units_snapshot',
+        'pot_amount_snapshot',
         'grace_days_snapshot',
         'generated_at',
     ];
@@ -34,6 +36,8 @@ class ContributionPeriod extends Model
             'due_on' => 'date',
             'closes_on' => 'date',
             'amount_due_snapshot' => 'decimal:2',
+            'total_share_units_snapshot' => 'decimal:2',
+            'pot_amount_snapshot' => 'decimal:2',
             'grace_days_snapshot' => 'integer',
             'generated_at' => 'datetime',
         ];

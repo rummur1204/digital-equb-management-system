@@ -86,7 +86,7 @@ export default function UsersIndex({
 
                 <form
                     onSubmit={applyFilters}
-                    className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-5"
+                    className="grid gap-3 rounded-2xl border border-border/70 bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-5"
                 >
                     <Input
                         name="search"
@@ -98,7 +98,7 @@ export default function UsersIndex({
                         name="status"
                         defaultValue={filters.status}
                         aria-label="Filter by status"
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                         <option value="">All statuses</option>
                         {statuses.map((status) => (
@@ -111,7 +111,7 @@ export default function UsersIndex({
                         name="role"
                         defaultValue={filters.role}
                         aria-label="Filter by role"
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                         <option value="">All roles</option>
                         {roles.map((role) => (
@@ -124,7 +124,7 @@ export default function UsersIndex({
                         name="trashed"
                         defaultValue={filters.trashed}
                         aria-label="Filter by record state"
-                        className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                        className="h-10 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                         <option value="active">Active records</option>
                         {canRestore && (

@@ -43,7 +43,7 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable(['name', 'email', 'phone', 'password'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
+class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, SoftDeletes, TwoFactorAuthenticatable;
@@ -213,8 +213,36 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->limit(1)
             ->value('role');
 
-        return $role !== null
-            && in_array($permission, PermissionCatalog::ROLE_PERMISSIONS[$role] ?? [], true);
+        if ($role !== null && in_array($permission, PermissionCatalog::ROLE_PERMISSIONS[$role] ?? [], true)) {
+            return true;
+        }
+
+        // Active members of the group can view their group's rounds/draws/payouts
+        // and submit their own contributions/deposits (ownership enforced in controllers).
+        if (in_array($permission, [
+            'contributions.view',
+            'contributions.record',
+            'deposits.view',
+            'deposits.record',
+            'payouts.view',
+            'agreements.view',
+        ], true) && $this->isActiveMemberOf($group)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public function isActiveMemberOf(EqubGroup $group): bool
+    {
+        $profileId = $this->memberProfile?->id;
+        if (! $profileId) {
+            return false;
+        }
+
+        return $group->activeMemberships()
+            ->where('member_profile_id', $profileId)
+            ->exists();
     }
 
     /**
@@ -232,9 +260,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->limit(1)
             ->value('role');
 
+        $memberGrants = $this->isActiveMemberOf($group)
+            ? ['contributions.view', 'contributions.record', 'deposits.view', 'deposits.record', 'payouts.view', 'agreements.view']
+            : [];
+
         return array_values(array_unique(array_merge(
             $this->getAllPermissions()->pluck('name')->all(),
             PermissionCatalog::ROLE_PERMISSIONS[$role] ?? [],
+            $memberGrants,
         )));
     }
 

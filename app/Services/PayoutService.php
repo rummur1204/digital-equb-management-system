@@ -111,7 +111,12 @@ final class PayoutService
                 ->orderBy('payout_order_number')
                 ->get();
 
-            $potAmount = (string) (((float) ($rule?->contribution_amount ?? 1000.00)) * $memberships->count());
+            $shareBased = (bool) ($rule?->share_based ?? false);
+            $totalShareUnits = $shareBased
+                ? round((float) $memberships->sum(fn ($m) => (float) $m->share_units), 2)
+                : null;
+            $shareUnits = $totalShareUnits ?: (float) $memberships->count();
+            $potAmount = round((float) ($rule?->contribution_amount ?? 1000.00) * $shareUnits, 2);
 
             $periods = $group->contributionPeriods()->orderBy('sequence')->get();
             $payouts = new Collection;
@@ -120,6 +125,10 @@ final class PayoutService
                 $sequence = $index + 1;
                 $period = $periods->firstWhere('sequence', $sequence);
                 $scheduledOn = $period?->due_on ?? now()->addMonths($sequence)->toDateString();
+                $membershipShareUnits = $shareBased ? (float) $membership->share_units : 1.00;
+                $payoutAmount = $shareBased
+                    ? round((float) ($rule?->contribution_amount ?? 0) * $membershipShareUnits, 2)
+                    : $potAmount;
 
                 $payout = Payout::firstOrCreate(
                     ['equb_group_id' => $group->id, 'payout_sequence' => $sequence],
@@ -127,7 +136,11 @@ final class PayoutService
                         'equb_cycle_id' => $cycle->id,
                         'equb_membership_id' => $membership->id,
                         'member_profile_id' => $membership->member_profile_id,
-                        'amount' => $potAmount,
+                        'amount' => $payoutAmount,
+                        'share_units' => $membershipShareUnits,
+                        'total_share_units_snapshot' => $totalShareUnits,
+                        'pot_amount_snapshot' => $shareBased ? $potAmount : null,
+                        'payout_basis' => $shareBased ? 'share_proportional' : 'flat',
                         'currency' => 'ETB',
                         'status' => PayoutStatus::Scheduled,
                         'scheduled_on' => $scheduledOn,
@@ -241,29 +254,26 @@ final class PayoutService
             // Lock the payout row to prevent race conditions
             $payout = Payout::lockForUpdate()->findOrFail($payout->id);
 
-            if ($payout->status !== PayoutStatus::Approved) {
+            // Allow direct disbursement from Scheduled, PendingApproval, or Approved (no multi-person approval bottleneck)
+            if (! in_array($payout->status, [PayoutStatus::Scheduled, PayoutStatus::PendingApproval, PayoutStatus::Approved], true)) {
                 throw ValidationException::withMessages([
-                    'payout' => ['Payout must be in Approved state before disbursement.'],
+                    'payout' => ['Payout must be in Scheduled or Approved state before disbursement.'],
                 ]);
             }
 
-            // Separation of duties: approver cannot disburse (super-admin bypass)
-            if ($payout->approved_by === $disbursedBy->id && ! $disbursedBy->isSuperAdmin()) {
-                throw ValidationException::withMessages([
-                    'disburser' => ['Separation of duties: the user who approved this payout cannot disburse it.'],
-                ]);
-            }
-
-            // Re-check eligibility at disbursement time (guard against status changes since approval)
+            // Re-check eligibility at disbursement time
             $this->assertMemberEligibleForPayout($payout);
 
             $payout->update([
-                'status' => PayoutStatus::Disbursed,
+                'status' => PayoutStatus::Completed,
                 'method' => $data['method'] ?? 'bank_transfer',
                 'account_reference' => $data['account_reference'] ?? null,
                 'disbursed_on' => $data['disbursed_on'] ?? now()->toDateString(),
                 'disbursement_reference' => $data['disbursement_reference'] ?? null,
                 'disbursed_by' => $disbursedBy->id,
+                'approved_by' => $payout->approved_by ?? $disbursedBy->id,
+                'approved_at' => $payout->approved_at ?? now(),
+                'completed_at' => now(),
                 'notes' => $data['notes'] ?? null,
             ]);
 
@@ -314,6 +324,10 @@ final class PayoutService
     {
         return DB::transaction(function () use ($payout, $actor) {
             $payout = Payout::lockForUpdate()->findOrFail($payout->id);
+
+            if ($payout->status === PayoutStatus::Completed) {
+                return $payout;
+            }
 
             if ($payout->status !== PayoutStatus::Disbursed) {
                 throw ValidationException::withMessages([
@@ -373,16 +387,24 @@ final class PayoutService
             ]);
         }
 
-        // 2. Must NOT have already received a payout in this cycle
+        // 2. Payout entitlement: ordinary groups allow one payout per cycle;
+        // share-based groups allow one payout per full share.
+        $shareBased = (bool) ($membership->group?->activeRule?->share_based ?? false);
+        $allowedWins = $membership->payoutEntitlements($shareBased);
+
         $alreadyPaid = Payout::where('equb_membership_id', $payout->equb_membership_id)
             ->where('equb_cycle_id', $payout->equb_cycle_id)
             ->whereIn('status', [PayoutStatus::Disbursed->value, PayoutStatus::Completed->value])
             ->where('id', '!=', $payout->id)
-            ->exists();
+            ->count();
 
-        if ($alreadyPaid) {
+        if ($alreadyPaid >= $allowedWins) {
             throw ValidationException::withMessages([
-                'eligibility' => ['This member has already received a payout in this cycle. Only one payout per cycle is allowed.'],
+                'eligibility' => [
+                    $shareBased
+                        ? "This member has already received {$alreadyPaid} of {$allowedWins} payout win(s) allowed by their shares in this cycle."
+                        : 'This member has already received a payout in this cycle. Only one payout per cycle is allowed.',
+                ],
             ]);
         }
 

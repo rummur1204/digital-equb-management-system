@@ -1,15 +1,14 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import {
+    AlertTriangle,
     ArrowRight,
     ArrowUpRight,
     CircleDot,
-    Clock3,
-    Compass,
     Coins,
     Plus,
     ScrollText,
+    ShieldAlert,
     ShieldCheck,
-    UserCircle,
     UserCheck,
     Users,
 } from 'lucide-react';
@@ -25,6 +24,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useTranslation } from '@/hooks/use-translation';
 
 type Metric = { key: string; label: string; value: number; hint: string };
+type NextAction = { label: string; hint: string; href: string };
 type RecentGroup = {
     id: number;
     name: string;
@@ -49,6 +49,8 @@ type Props = {
     metrics: Metric[];
     recentGroups?: RecentGroup[];
     recentMembers?: RecentMember[];
+    canManageGroups: boolean;
+    nextAction: NextAction;
     account: {
         name: string;
         email: string;
@@ -73,58 +75,12 @@ const METRIC_CONFIG: Record<
     audit: { icon: ScrollText, tone: 'brand' },
 };
 
-function formatLastLogin(value: string | null): string {
-    if (!value) {
-        return 'First session';
-    }
-
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) {
-        return 'Recently';
-    }
-
-    return date.toLocaleString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
-}
-
-function QuickAction({
-    href,
-    icon: Icon,
-    title,
-    description,
-}: {
-    href: string;
-    icon: LucideIcon;
-    title: string;
-    description: string;
-}) {
-    return (
-        <Link
-            href={href}
-            className="group flex items-start gap-3 rounded-xl border border-border/70 bg-card p-4 transition-colors hover:border-brand-200 hover:bg-brand-50/30 focus-visible:border-brand-300 dark:hover:border-brand-500/30 dark:hover:bg-brand-500/5"
-        >
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
-                <Icon className="size-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground">{title}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                    {description}
-                </p>
-            </div>
-            <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-600" />
-        </Link>
-    );
-}
-
 export default function Dashboard({
     metrics,
     recentGroups = [],
     recentMembers = [],
+    canManageGroups,
+    nextAction,
     account,
 }: Props) {
     const { can } = usePermissions();
@@ -145,95 +101,135 @@ export default function Dashboard({
     const canViewGroups = can('groups.view');
     const canViewMembers = can('members.view');
 
+    const attentionItems: Array<{
+        key: string;
+        title: string;
+        href: string;
+        actionLabel: string;
+        tone: 'warning' | 'danger';
+    }> = [];
+
+    if (!account.two_factor_enabled) {
+        attentionItems.push({
+            key: 'two-factor',
+            title: 'Two-factor authentication is not enabled',
+            href: '/settings/security',
+            actionLabel: 'Review security',
+            tone: 'warning',
+        });
+    }
+
     return (
         <>
             <Head title={t('nav.dashboard')} />
             <PageContainer size="wide" className="space-y-6">
                 {/* Account header */}
-                <div className="relative overflow-hidden rounded-2xl border border-border/70 bg-charcoal px-6 py-6 text-white shadow-sm sm:px-8 sm:py-7">
-                    <div className="absolute inset-y-0 left-0 w-1 bg-brand-600" />
-                    <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                        <div>
-                            <p className="text-xs font-semibold tracking-[0.14em] text-brand-400 uppercase">
-                                Personal workspace
-                            </p>
-                            <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                                {greeting}, {firstName}
-                            </h1>
-                            <p className="mt-1.5 text-sm text-white/65">
-                                {t('dashboard.subtitle')}
-                            </p>
-                        </div>
-                        <div className="grid gap-2 text-sm sm:grid-cols-3 lg:min-w-[420px]">
-                            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-                                <p className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-                                    Account
-                                </p>
-                                <p className="mt-1 flex items-center gap-1.5 font-medium">
-                                    <span className="size-1.5 rounded-full bg-brand-400" />
-                                    {account.status_label}
-                                </p>
-                            </div>
-                            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-                                <p className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-                                    Last login
-                                </p>
-                                <p className="mt-1 flex items-center gap-1.5 font-medium">
-                                    <Clock3 className="size-3.5 text-white/50" />
-                                    {formatLastLogin(account.last_login_at)}
-                                </p>
-                            </div>
-                            <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-                                <p className="text-[10px] font-semibold tracking-wider text-white/45 uppercase">
-                                    Security
-                                </p>
-                                <p className="mt-1 flex items-center gap-1.5 font-medium">
-                                    <ShieldCheck className="size-3.5 text-white/50" />
-                                    {account.two_factor_enabled
-                                        ? '2FA enabled'
-                                        : '2FA off'}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                <div>
+                    <p className="text-xs font-semibold tracking-[0.14em] text-brand-700 uppercase dark:text-brand-300">
+                        Personal workspace
+                    </p>
+                    <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                        {greeting}, {firstName}
+                    </h1>
+                    <p className="mt-1.5 text-sm text-muted-foreground">
+                        {t('dashboard.subtitle')}
+                    </p>
                 </div>
 
-                {/* Quick actions */}
-                <section aria-labelledby="quick-actions-heading">
-                    <div className="mb-3 flex items-center justify-between">
-                        <h2
-                            id="quick-actions-heading"
-                            className="text-sm font-semibold text-foreground"
+                {/* One clear next step */}
+                <section aria-labelledby="next-action-heading">
+                    <div className="flex flex-col gap-4 rounded-2xl border border-brand-500/30 bg-brand-50/60 p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between dark:border-brand-500/20 dark:bg-brand-500/5">
+                        <div className="min-w-0">
+                            <p className="text-xs font-semibold tracking-[0.14em] text-brand-700 uppercase dark:text-brand-300">
+                                Next step
+                            </p>
+                            <h2
+                                id="next-action-heading"
+                                className="mt-1.5 text-xl font-semibold tracking-tight text-foreground"
+                            >
+                                {nextAction.label}
+                            </h2>
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                {nextAction.hint}
+                            </p>
+                        </div>
+                        <Button
+                            asChild
+                            className="h-11 shrink-0 bg-brand-600 px-5 text-white shadow-none hover:bg-brand-700"
                         >
-                            Quick actions
-                        </h2>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                        <QuickAction
-                            href="/groups"
-                            icon={Compass}
-                            title="Groups"
-                            description="Browse, join, or manage circles in one place."
-                        />
-                        {can('groups.create') && (
-                            <QuickAction
-                                href="/groups/create"
-                                icon={Plus}
-                                title="Create a circle"
-                                description="Set your own rules and contribution amount."
-                            />
-                        )}
-                        <QuickAction
-                            href="/settings/profile"
-                            icon={UserCircle}
-                            title="Profile settings"
-                            description="Keep your account details up to date."
-                        />
+                            <Link href={nextAction.href}>
+                                Continue
+                                <ArrowRight className="size-4" />
+                            </Link>
+                        </Button>
                     </div>
                 </section>
 
-                {/* Metrics */}
-                {metrics.length > 0 && (
+                {/* Needs attention */}
+                <section aria-labelledby="needs-attention-heading">
+                    <div className="mb-3 flex items-center justify-between">
+                        <h2
+                            id="needs-attention-heading"
+                            className="text-sm font-semibold text-foreground"
+                        >
+                            Needs attention
+                        </h2>
+                    </div>
+                    {(canManageGroups || canViewMembers) &&
+                    attentionItems.length > 0 ? (
+                        <div className="grid gap-3 lg:grid-cols-2">
+                            {attentionItems.map((item) => (
+                                <div
+                                    key={item.key}
+                                    className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-xs sm:flex-row sm:items-start sm:justify-between"
+                                >
+                                    <div className="flex min-w-0 items-start gap-3">
+                                        <div
+                                            className={
+                                                item.tone === 'danger'
+                                                    ? 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700 ring-1 ring-red-100 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20'
+                                                    : 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-800 ring-1 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20'
+                                            }
+                                        >
+                                            {item.tone === 'danger' ? (
+                                                <ShieldAlert className="size-5" />
+                                            ) : (
+                                                <AlertTriangle className="size-5" />
+                                            )}
+                                        </div>
+                                        <p className="text-sm font-medium text-foreground">
+                                            {item.title}
+                                        </p>
+                                    </div>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        size="sm"
+                                        className="shrink-0"
+                                    >
+                                        <Link href={item.href}>
+                                            {item.actionLabel}
+                                            <ArrowRight className="size-3.5" />
+                                        </Link>
+                                    </Button>
+                                </div>
+                            ))}
+                        </div>
+                    ) : canManageGroups || canViewMembers ? (
+                        <div className="rounded-2xl border border-border/70 bg-card px-5 py-4 text-sm text-muted-foreground shadow-xs">
+                            <div className="flex items-center gap-2">
+                                <ShieldCheck className="size-4 text-brand-600" />
+                                <span>
+                                    No immediate attention items from your
+                                    current workspace data.
+                                </span>
+                            </div>
+                        </div>
+                    ) : null}
+                </section>
+
+                {/* Metrics are operational context for staff only. */}
+                {canManageGroups && metrics.length > 0 && (
                     <section aria-label="Workspace metrics">
                         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                             {metrics.map((metric) => {
@@ -261,15 +257,12 @@ export default function Dashboard({
                     {canViewGroups && (
                         <Card className="border-border/70 shadow-xs xl:col-span-3">
                             <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70">
-                                <div>
-                                    <CardTitle className="flex items-center gap-2 text-base">
-                                        <CircleDot className="size-4 text-brand-600" />
-                                        {t('nav.equbGroups')}
-                                    </CardTitle>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        {t('groups.description')}
-                                    </p>
-                                </div>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <CircleDot className="size-4 text-brand-600" />
+                                    {canManageGroups
+                                        ? t('nav.equbGroups')
+                                        : 'Groups to join'}
+                                </CardTitle>
                                 <Link
                                     href="/groups"
                                     className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800 dark:text-brand-400"
@@ -287,12 +280,14 @@ export default function Dashboard({
                                             )}
                                             description="Create or join a circle to see it here."
                                             action={
-                                                <Button asChild size="sm">
-                                                    <Link href="/groups/create">
-                                                        <Plus className="size-3.5" />
-                                                        Create group
-                                                    </Link>
-                                                </Button>
+                                                can('groups.create') ? (
+                                                    <Button asChild size="sm">
+                                                        <Link href="/groups/create">
+                                                            <Plus className="size-3.5" />
+                                                            Create group
+                                                        </Link>
+                                                    </Button>
+                                                ) : undefined
                                             }
                                         />
                                     </div>
@@ -378,15 +373,10 @@ export default function Dashboard({
                     {canViewMembers && (
                         <Card className="border-border/70 shadow-xs xl:col-span-2">
                             <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70">
-                                <div>
-                                    <CardTitle className="flex items-center gap-2 text-base">
-                                        <UserCheck className="size-4 text-brand-600" />
-                                        {t('nav.members')}
-                                    </CardTitle>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        {t('members.subtitle')}
-                                    </p>
-                                </div>
+                                <CardTitle className="flex items-center gap-2 text-base">
+                                    <UserCheck className="size-4 text-brand-600" />
+                                    {t('nav.members')}
+                                </CardTitle>
                                 <Link
                                     href="/members"
                                     className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800 dark:text-brand-400"

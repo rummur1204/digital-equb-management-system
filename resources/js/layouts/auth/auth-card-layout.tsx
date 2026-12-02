@@ -22,7 +22,7 @@ export default function AuthCardLayout({
                     href={home()}
                     className="flex items-center gap-2 self-center font-medium"
                 >
-                    <AuthLogo size={12} />
+                    <AuthLogo size="md" />
                 </Link>
                 <div className="flex flex-col gap-6">
                     <Card className="rounded-xl">

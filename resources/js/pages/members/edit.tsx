@@ -1,6 +1,7 @@
 import { Head, Link, setLayoutProps, useForm } from '@inertiajs/react';
-import { ChevronLeft } from 'lucide-react';
+import { UserCheck } from 'lucide-react';
 import { PageContainer } from '@/components/page-container';
+import { PageHeader } from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,16 +12,18 @@ type Props = { member: MemberProfile };
 
 export default function EditMember({ member }: Props) {
     const { data, setData, patch, processing, errors } = useForm({
-        first_name: member.first_name,
-        middle_name: member.middle_name,
-        last_name: member.last_name,
-        phone: member.phone,
+        first_name: member.first_name ?? '',
+        middle_name: member.middle_name ?? '',
+        last_name: member.last_name ?? '',
+        phone: member.phone ?? '',
         alternative_phone: member.alternative_phone ?? '',
         email: member.email ?? '',
-        date_of_birth: member.date_of_birth ?? '',
+        date_of_birth: member.date_of_birth
+            ? member.date_of_birth.slice(0, 10)
+            : '',
         gender: member.gender ?? '',
         occupation: member.occupation ?? '',
-        address_city: member.address_city,
+        address_city: member.address_city ?? '',
         address_subcity: member.address_subcity ?? '',
         address_woreda: member.address_woreda ?? '',
         address_house_no: member.address_house_no ?? '',
@@ -47,22 +50,13 @@ export default function EditMember({ member }: Props) {
             <Head title={`Edit — ${member.full_name}`} />
 
             <PageContainer>
-                <div className="flex items-center gap-3">
-                    <Button asChild variant="outline" size="sm">
-                        <Link href={`/members/${member.id}`}>
-                            <ChevronLeft />
-                            Back
-                        </Link>
-                    </Button>
-                    <div>
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                            Edit Member
-                        </h1>
-                        <p className="text-sm text-muted-foreground">
-                            {member.member_number} — {member.full_name}
-                        </p>
-                    </div>
-                </div>
+                <PageHeader
+                    title="Edit Member"
+                    description={`${member.member_number} — ${member.full_name}`}
+                    icon={UserCheck}
+                    backHref={`/members/${member.id}`}
+                    backLabel="Back"
+                />
 
                 <form onSubmit={submit} className="grid gap-6 lg:grid-cols-2">
                     <Card>
@@ -114,6 +108,11 @@ export default function EditMember({ member }: Props) {
                                         setData('date_of_birth', e.target.value)
                                     }
                                 />
+                                {errors.date_of_birth && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.date_of_birth}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-1.5">
@@ -124,12 +123,17 @@ export default function EditMember({ member }: Props) {
                                     onChange={(e) =>
                                         setData('gender', e.target.value)
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <option value="">Select</option>
                                     <option value="male">Male (ወንድ)</option>
                                     <option value="female">Female (ሴት)</option>
                                 </select>
+                                {errors.gender && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.gender}
+                                    </p>
+                                )}
                             </div>
 
                             <div className="space-y-1.5">
@@ -141,6 +145,11 @@ export default function EditMember({ member }: Props) {
                                         setData('occupation', e.target.value)
                                     }
                                 />
+                                {errors.occupation && (
+                                    <p className="text-xs text-destructive">
+                                        {errors.occupation}
+                                    </p>
+                                )}
                             </div>
                         </CardContent>
                     </Card>
@@ -185,6 +194,11 @@ export default function EditMember({ member }: Props) {
                                             )
                                         }
                                     />
+                                    {errors.alternative_phone && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.alternative_phone}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="email">Email</Label>
@@ -196,6 +210,11 @@ export default function EditMember({ member }: Props) {
                                             setData('email', e.target.value)
                                         }
                                     />
+                                    {errors.email && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.email}
+                                        </p>
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>
@@ -217,6 +236,11 @@ export default function EditMember({ member }: Props) {
                                             )
                                         }
                                     />
+                                    {errors.address_city && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.address_city}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="address_subcity">
@@ -232,6 +256,11 @@ export default function EditMember({ member }: Props) {
                                             )
                                         }
                                     />
+                                    {errors.address_subcity && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.address_subcity}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="address_woreda">
@@ -247,6 +276,11 @@ export default function EditMember({ member }: Props) {
                                             )
                                         }
                                     />
+                                    {errors.address_woreda && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.address_woreda}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="space-y-1.5">
                                     <Label htmlFor="address_house_no">
@@ -262,6 +296,36 @@ export default function EditMember({ member }: Props) {
                                             )
                                         }
                                     />
+                                    {errors.address_house_no && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.address_house_no}
+                                        </p>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Notes</CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="notes">Notes</Label>
+                                    <textarea
+                                        id="notes"
+                                        rows={3}
+                                        value={data.notes}
+                                        onChange={(e) =>
+                                            setData('notes', e.target.value)
+                                        }
+                                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    />
+                                    {errors.notes && (
+                                        <p className="text-xs text-destructive">
+                                            {errors.notes}
+                                        </p>
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>

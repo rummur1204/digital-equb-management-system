@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import type { ReactNode } from 'react';
 import {
     SidebarGroup,
     SidebarMenu,
@@ -11,21 +10,12 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
-export function NavMain({
-    items,
-    label,
-}: {
-    items: NavItem[];
-    label?: string;
-}) {
+export function NavMain({ items }: { items: NavItem[] }) {
     const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl();
     const { isMobile, setOpenMobile } = useSidebar();
 
     return (
         <SidebarGroup className="px-2 py-1">
-            {label && (
-                <SidebarGroupLabelSimple>{label}</SidebarGroupLabelSimple>
-            )}
             <SidebarMenu>
                 {items.map((item) => {
                     const active = item.exact
@@ -71,13 +61,5 @@ export function NavMain({
                 })}
             </SidebarMenu>
         </SidebarGroup>
-    );
-}
-
-function SidebarGroupLabelSimple({ children }: { children: ReactNode }) {
-    return (
-        <div className="px-2 pb-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-            {children}
-        </div>
     );
 }

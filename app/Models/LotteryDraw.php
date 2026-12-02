@@ -18,6 +18,8 @@ class LotteryDraw extends Model
             'eligible_participants' => 'array',
             'draw_evidence' => 'array',
             'eligible_count' => 'integer',
+            'total_weight' => 'decimal:4',
+            'pool_amount_snapshot' => 'decimal:2',
             'payout_sequence' => 'integer',
             'conducted_at' => 'datetime',
         ];

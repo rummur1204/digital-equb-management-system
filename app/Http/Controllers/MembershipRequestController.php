@@ -10,6 +10,7 @@ use App\Models\MembershipRequest;
 use App\Services\MembershipRequestService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class MembershipRequestController extends Controller
 {
@@ -22,10 +23,21 @@ class MembershipRequestController extends Controller
      */
     public function store(JoinGroupRequest $request, EqubGroup $group): RedirectResponse
     {
-        $this->service->requestToJoin($group, $request->user(), $request->validated('notes'));
+        $this->service->requestToJoin(
+            $group,
+            $request->user(),
+            $request->validated('notes'),
+            $request->filled('requested_share_units') ? (float) $request->validated('requested_share_units') : null,
+            $request->filled('preferred_contribution_amount') ? (float) $request->validated('preferred_contribution_amount') : null,
+            $request->validated('schedule_preference'),
+        );
 
-        return redirect()->back()
-            ->with('success', 'Your membership request was submitted. Group organizers will review it.');
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'You have joined the Equb group!',
+        ]);
+
+        return redirect()->back();
     }
 
     /**
@@ -37,10 +49,17 @@ class MembershipRequestController extends Controller
             $request->validated('invite_code'),
             $request->user(),
             $request->validated('notes'),
+            $request->filled('requested_share_units') ? (float) $request->validated('requested_share_units') : null,
+            $request->filled('preferred_contribution_amount') ? (float) $request->validated('preferred_contribution_amount') : null,
+            $request->validated('schedule_preference'),
         );
 
-        return redirect()->route('groups.show', $membershipRequest->group)
-            ->with('success', 'Your membership request was submitted via invite code.');
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'You have joined the Equb group!',
+        ]);
+
+        return redirect()->route('groups.show', $membershipRequest->group);
     }
 
     /**
@@ -50,7 +69,12 @@ class MembershipRequestController extends Controller
     {
         $this->service->approve($membershipRequest, $request->user());
 
-        return redirect()->back()->with('success', 'Membership request approved; the member was enrolled.');
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Membership request approved; the member was enrolled.',
+        ]);
+
+        return redirect()->back();
     }
 
     /**
@@ -60,6 +84,11 @@ class MembershipRequestController extends Controller
     {
         $this->service->reject($membershipRequest, $request->user(), $request->validated('reason'));
 
-        return redirect()->back()->with('success', 'Membership request rejected.');
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Membership request rejected.',
+        ]);
+
+        return redirect()->back();
     }
 }

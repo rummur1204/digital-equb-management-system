@@ -3,9 +3,11 @@ import {
     CircleDot,
     KeyRound,
     LayoutGrid,
+    MessageSquare,
+    Receipt,
     ScrollText,
+    Settings2,
     Shield,
-    ShieldCheck,
     UserCheck,
     UserCircle,
     Users,
@@ -33,7 +35,7 @@ import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
-    const { can } = usePermissions();
+    const { can, canAny } = usePermissions();
     const { t } = useTranslation();
     const { url, props } = usePage();
     const { setOpenMobile } = useSidebar();
@@ -44,21 +46,22 @@ export function AppSidebar() {
         setOpenMobile(false);
     }, [url, setOpenMobile]);
 
-    // Single flat navigation list â€” completely free of category separators.
-    const navItems: NavItem[] = [
+    const overviewItems: NavItem[] = [
         {
             title: t('nav.dashboard'),
             href: dashboard(),
             icon: LayoutGrid,
             exact: true,
         },
+    ];
+
+    const peopleAndGroupsItems: NavItem[] = [
         {
-            title: t('nav.equbGroups'),
+            title: can('groups.view_any') ? t('nav.equbGroups') : 'Groups',
             href: '/groups',
             icon: CircleDot,
             exact: true,
         },
-
         ...(can('members.view')
             ? [
                   {
@@ -68,40 +71,25 @@ export function AppSidebar() {
                   },
               ]
             : []),
-        {
-            title: t('nav.profile'),
-            href: '/settings/profile',
-            icon: UserCircle,
-        },
-        {
-            title: t('nav.security'),
-            href: '/settings/security',
-            icon: ShieldCheck,
-        },
-        ...(can('users.view')
+    ];
+
+    const financeItems: NavItem[] = can('ledger.view')
+        ? [
+              {
+                  title: t('nav.refunds'),
+                  href: '/refunds',
+                  icon: Receipt,
+              },
+          ]
+        : [];
+
+    const governanceItems: NavItem[] = [
+        ...(can('complaints.view')
             ? [
                   {
-                      title: t('nav.users'),
-                      href: '/admin/users',
-                      icon: Users,
-                  },
-              ]
-            : []),
-        ...(can('roles.view')
-            ? [
-                  {
-                      title: t('nav.roles'),
-                      href: '/admin/roles',
-                      icon: Shield,
-                  },
-              ]
-            : []),
-        ...(can('permissions.manage')
-            ? [
-                  {
-                      title: t('nav.permissions'),
-                      href: '/admin/permissions',
-                      icon: KeyRound,
+                      title: t('nav.complaints'),
+                      href: '/complaints',
+                      icon: MessageSquare,
                   },
               ]
             : []),
@@ -114,6 +102,44 @@ export function AppSidebar() {
                   },
               ]
             : []),
+    ];
+
+    const adminItems: NavItem[] = [
+        ...(can('users.view')
+            ? [
+                  {
+                      title: t('nav.users'),
+                      href: '/admin/users',
+                      icon: Users,
+                  },
+              ]
+            : []),
+        ...(canAny('roles.view', 'permissions.manage')
+            ? [
+                  {
+                      title: t('auth.roles'),
+                      href: '/admin/roles',
+                      icon: Shield,
+                  },
+              ]
+            : []),
+        ...(can('settings.view')
+            ? [
+                  {
+                      title: t('nav.platformSettings'),
+                      href: '/admin/settings',
+                      icon: Settings2,
+                  },
+              ]
+            : []),
+    ];
+
+    const navItems: NavItem[] = [
+        ...overviewItems,
+        ...peopleAndGroupsItems,
+        ...financeItems,
+        ...governanceItems,
+        ...adminItems,
     ];
 
     return (
@@ -153,21 +179,11 @@ export function AppSidebar() {
                     <div className="flex flex-col gap-1.5 p-2">
                         <Button
                             asChild
-                            variant="ghost"
                             size="sm"
                             className="w-full justify-start text-xs font-medium"
                         >
                             <Link href="/login">
                                 {t('auth.login', 'Log in')}
-                            </Link>
-                        </Button>
-                        <Button
-                            asChild
-                            size="sm"
-                            className="w-full justify-start text-xs font-medium"
-                        >
-                            <Link href="/register">
-                                {t('auth.register', 'Create account')}
                             </Link>
                         </Button>
                     </div>

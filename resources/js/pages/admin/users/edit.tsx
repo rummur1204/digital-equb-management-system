@@ -1,12 +1,5 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
-import {
-    ArrowLeft,
-    KeyRound,
-    Lock,
-    LockOpen,
-    RotateCcw,
-    ShieldCheck,
-} from 'lucide-react';
+import { KeyRound, Lock, LockOpen, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -108,20 +101,14 @@ export default function EditUser({
                 <PageHeader
                     title={managedUser.name}
                     description="Update account details, roles, and access state. Role and status changes are audited."
+                    backHref="/admin/users"
+                    backLabel="Back to users"
                     actions={
-                        <>
-                            <Button asChild variant="outline">
-                                <Link href="/admin/users">
-                                    <ArrowLeft />
-                                    Back to users
-                                </Link>
-                            </Button>
-                            <Button asChild variant="ghost">
-                                <Link href={`/admin/users/${managedUser.id}`}>
-                                    View profile
-                                </Link>
-                            </Button>
-                        </>
+                        <Button asChild variant="ghost">
+                            <Link href={`/admin/users/${managedUser.id}`}>
+                                View profile
+                            </Link>
+                        </Button>
                     }
                 />
 

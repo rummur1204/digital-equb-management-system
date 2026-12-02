@@ -4,10 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Enums\GroupStatus;
 use App\Enums\KycStatus;
+use App\Enums\MembershipStatus;
+use App\Enums\PayoutStatus;
 use App\Enums\UserStatus;
 use App\Models\AuditLog;
 use App\Models\EqubGroup;
+use App\Models\EqubMembership;
+use App\Models\GroupAgreement;
 use App\Models\MemberProfile;
+use App\Models\MembershipRequest;
+use App\Models\Payout;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,18 +33,27 @@ class DashboardController extends Controller
 
         $metrics = [];
 
-        // Equb Group metrics
-        if ($user->can('groups.view')) {
+        // Group metrics: staff see the whole platform, members see only their
+        // own circles plus groups they can join.
+        $canManageGroups = $user->can('groups.view_any');
+
+        if ($canManageGroups) {
             $totalGroups = EqubGroup::count();
             $activeGroups = EqubGroup::where('status', GroupStatus::Active)->count();
-
-            $metrics[] = [
-                'key' => 'groups',
-                'label' => 'Equb Groups',
-                'value' => $totalGroups,
-                'hint' => "{$activeGroups} actively rotating",
-            ];
+            $label = 'Equb Groups';
+        } else {
+            $relatedGroups = EqubGroup::query()->relatedTo($user);
+            $totalGroups = (clone $relatedGroups)->count();
+            $activeGroups = (clone $relatedGroups)->where('status', GroupStatus::Active)->count();
+            $label = 'My groups';
         }
+
+        $metrics[] = [
+            'key' => 'groups',
+            'label' => $label,
+            'value' => $totalGroups,
+            'hint' => "{$activeGroups} actively rotating",
+        ];
 
         // Member metrics
         if ($user->can('members.view')) {
@@ -74,25 +89,24 @@ class DashboardController extends Controller
         }
 
         // Recent groups for dashboard display
-        $recentGroups = [];
-        if ($user->can('groups.view')) {
-            $recentGroups = EqubGroup::with('activeRule')
-                ->withCount('activeMemberships')
-                ->latest('id')
-                ->limit(5)
-                ->get()
-                ->map(fn ($g) => [
-                    'id' => $g->id,
-                    'name' => $g->name,
-                    'group_code' => $g->group_code,
-                    'status' => $g->status->value,
-                    'status_label' => $g->status->label(),
-                    'max_members' => $g->max_members,
-                    'active_members_count' => $g->active_memberships_count,
-                    'contribution_amount' => $g->activeRule ? (float) $g->activeRule->contribution_amount : 0,
-                    'contribution_frequency' => $g->activeRule ? $g->activeRule->contribution_frequency->value : 'monthly',
-                ]);
-        }
+        $recentGroups = EqubGroup::query()
+            ->visibleTo($user, $canManageGroups)
+            ->with('activeRule')
+            ->withCount('activeMemberships')
+            ->latest('id')
+            ->limit(5)
+            ->get()
+            ->map(fn ($g) => [
+                'id' => $g->id,
+                'name' => $g->name,
+                'group_code' => $g->group_code,
+                'status' => $g->status->value,
+                'status_label' => $g->status->label(),
+                'max_members' => $g->max_members,
+                'active_members_count' => $g->active_memberships_count,
+                'contribution_amount' => $g->activeRule ? (float) $g->activeRule->contribution_amount : 0,
+                'contribution_frequency' => $g->activeRule ? $g->activeRule->contribution_frequency->value : 'monthly',
+            ]);
 
         // Recent members for dashboard display
         $recentMembers = [];
@@ -115,6 +129,8 @@ class DashboardController extends Controller
             'metrics' => $metrics,
             'recentGroups' => $recentGroups,
             'recentMembers' => $recentMembers,
+            'canManageGroups' => $canManageGroups,
+            'nextAction' => $this->nextAction($user, $canManageGroups),
             'account' => [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -125,5 +141,112 @@ class DashboardController extends Controller
                 'two_factor_enabled' => $user->two_factor_confirmed_at !== null,
             ],
         ]);
+    }
+
+    /**
+     * One clear action for the current user. The dashboard is intentionally
+     * built around this instead of a wall of unrelated buttons.
+     *
+     * @return array{label: string, hint: string, href: string}
+     */
+    private function nextAction(User $user, bool $canManageGroups): array
+    {
+        if ($canManageGroups) {
+            return [
+                'label' => 'Open groups',
+                'hint' => 'Browse and manage your Equb groups',
+                'href' => '/groups',
+            ];
+        }
+
+        $profile = $user->memberProfile;
+
+        if ($profile === null) {
+            return [
+                'label' => 'Complete your profile',
+                'hint' => 'Add your details so a group can review your request',
+                'href' => '/settings/profile',
+            ];
+        }
+
+        $pendingRequest = MembershipRequest::query()
+            ->where('member_profile_id', $profile->id)
+            ->where('status', 'pending')
+            ->with('group')
+            ->first();
+
+        if ($pendingRequest !== null) {
+            return [
+                'label' => 'Join request pending',
+                'hint' => "{$pendingRequest->group->name} will review your request",
+                'href' => "/groups/{$pendingRequest->equb_group_id}",
+            ];
+        }
+
+        $activeGroupIds = EqubMembership::query()
+            ->where('member_profile_id', $profile->id)
+            ->where('status', MembershipStatus::Active)
+            ->pluck('equb_group_id');
+
+        if ($activeGroupIds->isEmpty()) {
+            return [
+                'label' => 'Find a group',
+                'hint' => 'Browse open groups and join with your preferred amount',
+                'href' => '/groups',
+            ];
+        }
+
+        // Direct member to their next pending contribution if an open round exists
+        $openObligation = \App\Models\ContributionObligation::query()
+            ->where('member_profile_id', $profile->id)
+            ->whereIn('status', ['pending', 'overdue'])
+            ->whereHas('period', fn ($q) => $q->where('status', 'open')->whereIn('equb_group_id', $activeGroupIds))
+            ->with('period.group')
+            ->first();
+
+        if ($openObligation && $openObligation->period) {
+            return [
+                'label' => "Contribute to {$openObligation->period->label}",
+                'hint' => "{$openObligation->period->group->name} · Due {$openObligation->due_on?->toDateString()}",
+                'href' => "/groups/{$openObligation->period->equb_group_id}/contributions/periods/{$openObligation->contribution_period_id}",
+            ];
+        }
+
+        $agreement = GroupAgreement::query()
+            ->whereIn('equb_group_id', $activeGroupIds)
+            ->where('is_active', true)
+            ->whereDoesntHave('acceptances', fn ($query) => $query
+                ->where('member_profile_id', $profile->id))
+            ->with('group')
+            ->first();
+
+        if ($agreement !== null) {
+            return [
+                'label' => 'Accept group agreement',
+                'hint' => "{$agreement->group->name} has a new agreement",
+                'href' => "/groups/{$agreement->equb_group_id}/agreements",
+            ];
+        }
+
+        $payout = Payout::query()
+            ->whereIn('equb_group_id', $activeGroupIds)
+            ->where('member_profile_id', $profile->id)
+            ->whereIn('status', [PayoutStatus::Approved, PayoutStatus::Disbursed])
+            ->with('group')
+            ->first();
+
+        if ($payout !== null) {
+            return [
+                'label' => 'View your payout',
+                'hint' => "{$payout->group->name} · ".number_format((float) $payout->amount, 2).' ETB',
+                'href' => "/groups/{$payout->equb_group_id}",
+            ];
+        }
+
+        return [
+            'label' => 'You are all caught up',
+            'hint' => 'Check groups whenever you are ready',
+            'href' => '/groups',
+        ];
     }
 }

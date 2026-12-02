@@ -1,4 +1,5 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import type { ComponentProps, ReactNode } from 'react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -6,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslation } from '@/hooks/use-translation';
+import { cn } from '@/lib/utils';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 
@@ -13,10 +16,88 @@ type Props = {
     passwordRules: string;
 };
 
+type FieldProps = Omit<ComponentProps<'input'>, 'id'> & {
+    id: string;
+    label: string;
+    error?: string;
+};
+
+type SelectFieldProps = Omit<ComponentProps<'select'>, 'id'> & {
+    id: string;
+    label: string;
+    error?: string;
+    children: ReactNode;
+};
+
+const SELECT_CLASS =
+    'border-input placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground flex h-11 w-full min-w-0 rounded-lg border bg-background/50 px-3 py-2 text-sm shadow-xs transition-[color,box-shadow,border-color] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40';
+
+function Field({ id, label, error, className, ...props }: FieldProps) {
+    return (
+        <div className="grid gap-2">
+            <Label htmlFor={id}>{label}</Label>
+            <Input
+                {...props}
+                id={id}
+                className={cn('h-11', className)}
+                aria-invalid={Boolean(error)}
+            />
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function SelectField({
+    id,
+    label,
+    error,
+    className,
+    children,
+    ...props
+}: SelectFieldProps) {
+    return (
+        <div className="grid gap-2">
+            <Label htmlFor={id}>{label}</Label>
+            <select
+                {...props}
+                id={id}
+                className={cn(SELECT_CLASS, className)}
+                aria-invalid={Boolean(error)}
+            >
+                {children}
+            </select>
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function SectionTitle({ children }: { children: ReactNode }) {
+    return (
+        <p className="mb-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            {children}
+        </p>
+    );
+}
+
 export default function Register({ passwordRules }: Props) {
+    const { t } = useTranslation();
+
+    setLayoutProps({
+        title: t('auth.registerTitle'),
+        description: t('auth.registerDescription'),
+        maxWidth: '2xl',
+    });
+
+    const idTypeOptions = [
+        { value: 'national_id', label: t('auth.idTypeNationalId') },
+        { value: 'kebele_id', label: t('auth.idTypeKebeleId') },
+        { value: 'passport', label: t('auth.idTypePassport') },
+        { value: 'driver_license', label: t('auth.idTypeDriverLicense') },
+    ];
+
     return (
         <>
-            <Head title="Create account" />
+            <Head title={t('auth.registerHeadTitle')} />
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -25,131 +106,400 @@ export default function Register({ passwordRules }: Props) {
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="space-y-5">
-                            <div>
-                                <p className="mb-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                                    Personal details
-                                </p>
+                        <div className="space-y-6">
+                            <section>
+                                <SectionTitle>
+                                    {t('auth.personalDetails')}
+                                </SectionTitle>
                                 <div className="grid gap-4 sm:grid-cols-3">
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="first_name">
-                                            First name
-                                        </Label>
-                                        <Input
-                                            id="first_name"
-                                            type="text"
-                                            required
-                                            autoFocus
-                                            tabIndex={1}
-                                            autoComplete="given-name"
-                                            name="first_name"
-                                            placeholder="First name"
-                                            className="h-11"
-                                            aria-invalid={Boolean(
-                                                errors.first_name,
-                                            )}
-                                        />
-                                        <InputError
-                                            message={errors.first_name}
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="middle_name">
-                                            Middle name
-                                        </Label>
-                                        <Input
-                                            id="middle_name"
-                                            type="text"
-                                            required
-                                            tabIndex={2}
-                                            autoComplete="additional-name"
-                                            name="middle_name"
-                                            placeholder="Father's name"
-                                            className="h-11"
-                                            aria-invalid={Boolean(
-                                                errors.middle_name,
-                                            )}
-                                        />
-                                        <InputError
-                                            message={errors.middle_name}
-                                        />
-                                    </div>
-
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="last_name">
-                                            Last name
-                                        </Label>
-                                        <Input
-                                            id="last_name"
-                                            type="text"
-                                            required
-                                            tabIndex={3}
-                                            autoComplete="family-name"
-                                            name="last_name"
-                                            placeholder="Grandfather's name"
-                                            className="h-11"
-                                            aria-invalid={Boolean(
-                                                errors.last_name,
-                                            )}
-                                        />
-                                        <InputError
-                                            message={errors.last_name}
-                                        />
-                                    </div>
+                                    <Field
+                                        id="first_name"
+                                        label={t('auth.firstName')}
+                                        name="first_name"
+                                        type="text"
+                                        required
+                                        autoFocus
+                                        autoComplete="given-name"
+                                        placeholder={t('auth.firstName')}
+                                        error={errors.first_name}
+                                    />
+                                    <Field
+                                        id="middle_name"
+                                        label={t('auth.middleName')}
+                                        name="middle_name"
+                                        type="text"
+                                        required
+                                        autoComplete="additional-name"
+                                        placeholder={t(
+                                            'auth.middleNamePlaceholder',
+                                        )}
+                                        error={errors.middle_name}
+                                    />
+                                    <Field
+                                        id="last_name"
+                                        label={t('auth.lastName')}
+                                        name="last_name"
+                                        type="text"
+                                        required
+                                        autoComplete="family-name"
+                                        placeholder={t(
+                                            'auth.lastNamePlaceholder',
+                                        )}
+                                        error={errors.last_name}
+                                    />
                                 </div>
-                            </div>
 
-                            <div className="grid gap-4 sm:grid-cols-2">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="email">Email address</Label>
-                                    <Input
+                                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                                    <Field
                                         id="email"
+                                        label={t('auth.email')}
+                                        name="email"
                                         type="email"
                                         required
-                                        tabIndex={4}
                                         autoComplete="email"
-                                        name="email"
-                                        placeholder="you@example.com"
-                                        className="h-11"
-                                        aria-invalid={Boolean(errors.email)}
+                                        placeholder={t('auth.emailPlaceholder')}
+                                        error={errors.email}
                                     />
-                                    <InputError message={errors.email} />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="phone">Phone number</Label>
-                                    <Input
+                                    <Field
                                         id="phone"
+                                        label={t('auth.phoneNumber')}
+                                        name="phone"
                                         type="tel"
                                         required
-                                        tabIndex={5}
                                         autoComplete="tel"
-                                        name="phone"
-                                        placeholder="0912 345 678"
-                                        className="h-11"
-                                        aria-invalid={Boolean(errors.phone)}
+                                        placeholder={t('auth.phonePlaceholder')}
+                                        error={errors.phone}
                                     />
-                                    <InputError message={errors.phone} />
+                                    <Field
+                                        id="alternative_phone"
+                                        label={t('auth.alternativePhone')}
+                                        name="alternative_phone"
+                                        type="tel"
+                                        placeholder={t('common.optional')}
+                                        error={errors.alternative_phone}
+                                    />
+                                    <Field
+                                        id="date_of_birth"
+                                        label={t('auth.dateOfBirth')}
+                                        name="date_of_birth"
+                                        type="date"
+                                        error={errors.date_of_birth}
+                                    />
+                                    <SelectField
+                                        id="gender"
+                                        label={t('auth.gender')}
+                                        name="gender"
+                                        error={errors.gender}
+                                    >
+                                        <option value="">
+                                            {t('auth.genderPreferNotToSay')}
+                                        </option>
+                                        <option value="female">
+                                            {t('auth.genderFemale')}
+                                        </option>
+                                        <option value="male">
+                                            {t('auth.genderMale')}
+                                        </option>
+                                        <option value="other">
+                                            {t('auth.genderOther')}
+                                        </option>
+                                    </SelectField>
+                                    <Field
+                                        id="occupation"
+                                        label={t('auth.occupation')}
+                                        name="occupation"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.occupation}
+                                    />
                                 </div>
-                            </div>
+                            </section>
 
-                            <div>
-                                <p className="mb-3 text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                                    Account security
+                            <section>
+                                <SectionTitle>
+                                    {t('auth.addressSection')}
+                                </SectionTitle>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Field
+                                        id="address_city"
+                                        label={t('auth.city')}
+                                        name="address_city"
+                                        type="text"
+                                        required
+                                        defaultValue="Addis Ababa"
+                                        error={errors.address_city}
+                                    />
+                                    <Field
+                                        id="address_subcity"
+                                        label={t('auth.subcity')}
+                                        name="address_subcity"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.address_subcity}
+                                    />
+                                    <Field
+                                        id="address_woreda"
+                                        label={t('auth.woreda')}
+                                        name="address_woreda"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.address_woreda}
+                                    />
+                                    <Field
+                                        id="address_house_no"
+                                        label={t('auth.houseNumber')}
+                                        name="address_house_no"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.address_house_no}
+                                    />
+                                </div>
+                            </section>
+
+                            <section>
+                                <SectionTitle>
+                                    {t('auth.identificationSection')}
+                                </SectionTitle>
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <SelectField
+                                        id="id_type"
+                                        label={t('auth.idType')}
+                                        name="id_type"
+                                        required
+                                        error={errors.id_type}
+                                    >
+                                        <option value="" disabled>
+                                            {t('auth.selectIdType')}
+                                        </option>
+                                        {idTypeOptions.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </SelectField>
+                                    <Field
+                                        id="id_number"
+                                        label={t('auth.idNumber')}
+                                        name="id_number"
+                                        type="text"
+                                        required
+                                        error={errors.id_number}
+                                    />
+                                    <Field
+                                        id="issuing_authority"
+                                        label={t('auth.issuingAuthority')}
+                                        name="issuing_authority"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.issuing_authority}
+                                    />
+                                </div>
+                            </section>
+
+                            <section>
+                                <SectionTitle>
+                                    {t('auth.primaryGuarantor')}
+                                </SectionTitle>
+                                <p className="-mt-2 mb-3 text-xs text-muted-foreground">
+                                    {t('auth.primaryGuarantorDesc')}
                                 </p>
+                                <div className="grid gap-4 sm:grid-cols-3">
+                                    <Field
+                                        id="guarantor_1_first_name"
+                                        label={t('auth.firstName')}
+                                        name="guarantor_1_first_name"
+                                        type="text"
+                                        required
+                                        error={errors.guarantor_1_first_name}
+                                    />
+                                    <Field
+                                        id="guarantor_1_middle_name"
+                                        label={t('auth.middleName')}
+                                        name="guarantor_1_middle_name"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.guarantor_1_middle_name}
+                                    />
+                                    <Field
+                                        id="guarantor_1_last_name"
+                                        label={t('auth.lastName')}
+                                        name="guarantor_1_last_name"
+                                        type="text"
+                                        required
+                                        error={errors.guarantor_1_last_name}
+                                    />
+                                    <Field
+                                        id="guarantor_1_phone"
+                                        label={t('auth.phoneNumber')}
+                                        name="guarantor_1_phone"
+                                        type="tel"
+                                        required
+                                        placeholder={t('auth.phonePlaceholder')}
+                                        error={errors.guarantor_1_phone}
+                                    />
+                                    <Field
+                                        id="guarantor_1_relationship"
+                                        label={t('auth.relationship')}
+                                        name="guarantor_1_relationship"
+                                        type="text"
+                                        required
+                                        placeholder={t(
+                                            'auth.relationshipPlaceholder',
+                                        )}
+                                        error={errors.guarantor_1_relationship}
+                                    />
+                                    <Field
+                                        id="guarantor_1_occupation"
+                                        label={t('auth.occupation')}
+                                        name="guarantor_1_occupation"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.guarantor_1_occupation}
+                                    />
+                                    <Field
+                                        id="guarantor_1_address"
+                                        label={t('auth.address')}
+                                        name="guarantor_1_address"
+                                        type="text"
+                                        required
+                                        className="sm:col-span-3"
+                                        error={errors.guarantor_1_address}
+                                    />
+                                    <SelectField
+                                        id="guarantor_1_id_type"
+                                        label={t('auth.idType')}
+                                        name="guarantor_1_id_type"
+                                        required
+                                        error={errors.guarantor_1_id_type}
+                                    >
+                                        <option value="" disabled>
+                                            {t('auth.selectIdType')}
+                                        </option>
+                                        {idTypeOptions.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </SelectField>
+                                    <Field
+                                        id="guarantor_1_id_number"
+                                        label={t('auth.idNumber')}
+                                        name="guarantor_1_id_number"
+                                        type="text"
+                                        required
+                                        error={errors.guarantor_1_id_number}
+                                    />
+                                </div>
+                            </section>
+
+                            <details className="rounded-xl border border-border/70 p-4">
+                                <summary className="cursor-pointer text-sm font-medium">
+                                    {t('auth.addSecondGuarantor')}
+                                </summary>
+                                <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                                    <Field
+                                        id="guarantor_2_first_name"
+                                        label={t('auth.firstName')}
+                                        name="guarantor_2_first_name"
+                                        type="text"
+                                        error={errors.guarantor_2_first_name}
+                                    />
+                                    <Field
+                                        id="guarantor_2_middle_name"
+                                        label={t('auth.middleName')}
+                                        name="guarantor_2_middle_name"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.guarantor_2_middle_name}
+                                    />
+                                    <Field
+                                        id="guarantor_2_last_name"
+                                        label={t('auth.lastName')}
+                                        name="guarantor_2_last_name"
+                                        type="text"
+                                        error={errors.guarantor_2_last_name}
+                                    />
+                                    <Field
+                                        id="guarantor_2_phone"
+                                        label={t('auth.phoneNumber')}
+                                        name="guarantor_2_phone"
+                                        type="tel"
+                                        error={errors.guarantor_2_phone}
+                                    />
+                                    <Field
+                                        id="guarantor_2_relationship"
+                                        label={t('auth.relationship')}
+                                        name="guarantor_2_relationship"
+                                        type="text"
+                                        error={errors.guarantor_2_relationship}
+                                    />
+                                    <Field
+                                        id="guarantor_2_occupation"
+                                        label={t('auth.occupation')}
+                                        name="guarantor_2_occupation"
+                                        type="text"
+                                        placeholder={t('common.optional')}
+                                        error={errors.guarantor_2_occupation}
+                                    />
+                                    <Field
+                                        id="guarantor_2_address"
+                                        label={t('auth.address')}
+                                        name="guarantor_2_address"
+                                        type="text"
+                                        className="sm:col-span-3"
+                                        error={errors.guarantor_2_address}
+                                    />
+                                    <SelectField
+                                        id="guarantor_2_id_type"
+                                        label={t('auth.idType')}
+                                        name="guarantor_2_id_type"
+                                        error={errors.guarantor_2_id_type}
+                                    >
+                                        <option value="">
+                                            {t('auth.selectIdType')}
+                                        </option>
+                                        {idTypeOptions.map((option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ))}
+                                    </SelectField>
+                                    <Field
+                                        id="guarantor_2_id_number"
+                                        label={t('auth.idNumber')}
+                                        name="guarantor_2_id_number"
+                                        type="text"
+                                        error={errors.guarantor_2_id_number}
+                                    />
+                                </div>
+                            </details>
+
+                            <section>
+                                <SectionTitle>
+                                    {t('auth.accountSecurity')}
+                                </SectionTitle>
                                 <div className="grid gap-4 sm:grid-cols-2">
                                     <div className="grid gap-2">
                                         <Label htmlFor="password">
-                                            Password
+                                            {t('auth.password')}
                                         </Label>
                                         <PasswordInput
                                             id="password"
                                             required
-                                            tabIndex={6}
                                             autoComplete="new-password"
                                             name="password"
-                                            placeholder="Create a password"
+                                            placeholder={t(
+                                                'auth.createPasswordPlaceholder',
+                                            )}
                                             passwordrules={passwordRules}
                                             className="h-11"
                                             aria-invalid={Boolean(
@@ -158,18 +508,18 @@ export default function Register({ passwordRules }: Props) {
                                         />
                                         <InputError message={errors.password} />
                                     </div>
-
                                     <div className="grid gap-2">
                                         <Label htmlFor="password_confirmation">
-                                            Confirm password
+                                            {t('auth.confirmPassword')}
                                         </Label>
                                         <PasswordInput
                                             id="password_confirmation"
                                             required
-                                            tabIndex={7}
                                             autoComplete="new-password"
                                             name="password_confirmation"
-                                            placeholder="Repeat password"
+                                            placeholder={t(
+                                                'auth.repeatPasswordPlaceholder',
+                                            )}
                                             passwordrules={passwordRules}
                                             className="h-11"
                                             aria-invalid={Boolean(
@@ -183,7 +533,7 @@ export default function Register({ passwordRules }: Props) {
                                         />
                                     </div>
                                 </div>
-                            </div>
+                            </section>
 
                             <div className="rounded-xl border border-border/70 bg-muted/40 p-3.5">
                                 <div className="flex items-start gap-2.5">
@@ -191,7 +541,6 @@ export default function Register({ passwordRules }: Props) {
                                         id="terms"
                                         type="checkbox"
                                         required
-                                        tabIndex={8}
                                         name="terms"
                                         value="1"
                                         className="mt-0.5 size-4 shrink-0 accent-brand-600"
@@ -201,8 +550,7 @@ export default function Register({ passwordRules }: Props) {
                                         htmlFor="terms"
                                         className="cursor-pointer text-sm leading-snug font-normal text-muted-foreground"
                                     >
-                                        I agree to the platform terms and to
-                                        contribute honestly to any group I join.
+                                        {t('auth.termsAgreement')}
                                     </Label>
                                 </div>
                                 <InputError message={errors.terms} />
@@ -212,18 +560,17 @@ export default function Register({ passwordRules }: Props) {
                         <Button
                             type="submit"
                             className="h-11 w-full"
-                            tabIndex={9}
                             data-test="register-user-button"
                             disabled={processing}
                         >
                             {processing && <Spinner />}
-                            Create account
+                            {t('auth.createAccount')}
                         </Button>
 
                         <p className="text-center text-sm text-muted-foreground">
-                            Already have an account?{' '}
-                            <TextLink href={login()} tabIndex={10}>
-                                Log in
+                            {t('auth.alreadyHaveAccount')}{' '}
+                            <TextLink href={login()}>
+                                {t('auth.signIn')}
                             </TextLink>
                         </p>
                     </>
@@ -232,8 +579,3 @@ export default function Register({ passwordRules }: Props) {
         </>
     );
 }
-
-Register.layout = {
-    title: 'Create your member account',
-    description: 'Join independently, then discover or start an Equb circle.',
-};

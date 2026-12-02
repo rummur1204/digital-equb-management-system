@@ -81,6 +81,12 @@ class ContributionController extends Controller
 
     public function submitPayment(Request $request, EqubGroup $group, ContributionObligation $obligation): RedirectResponse
     {
+        $user = $request->user();
+        $isStaff = $user->hasGroupPermission($group, 'contributions.generate') || $user->hasGroupPermission($group, 'groups.update');
+        if (! $isStaff && $obligation->member_profile_id !== $user->memberProfile?->id) {
+            abort(403, 'You can only submit contributions for your own membership.');
+        }
+
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:1'],
             'method' => ['required', 'string'],
@@ -89,9 +95,9 @@ class ContributionController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $this->contributionService->recordContributionPayment($obligation, $validated, $request->user());
+        $this->contributionService->recordContributionPayment($obligation, $validated, $user);
 
-        return back()->with('success', 'Contribution payment recorded and queued for verification.');
+        return back()->with('success', 'Contribution recorded and confirmed.');
     }
 
     public function verifyPayment(Request $request, EqubGroup $group, Payment $payment): RedirectResponse

@@ -1,37 +1,17 @@
-import { useState } from 'react';
-import { usePage } from '@inertiajs/react';
-import logoImage from '../../images/logo.png';
+import BrandWordmark from '@/components/brand-wordmark';
 
 export default function AppLogo() {
-    const { name, logo_url } = usePage().props as {
-        name?: string;
-        logo_url?: string;
-    };
-    // One clean fallback: shared logo URL → bundled logo → letter mark.
-    const [failed, setFailed] = useState(false);
-    const initial = String(name ?? 'E')
-        .charAt(0)
-        .toUpperCase();
-
     return (
-        <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-white p-0.5 shadow-xs dark:bg-card">
-                {failed ? (
-                    <span className="text-xs font-bold text-brand-600">
-                        {initial}
-                    </span>
-                ) : (
-                    <img
-                        src={logo_url || logoImage}
-                        alt={name ?? 'Logo'}
-                        className="h-full w-full object-contain"
-                        onError={() => setFailed(true)}
-                    />
-                )}
-            </div>
-            {/* App name — hidden when sidebar is collapsed (icon mode) */}
-            <span className="truncate text-sm leading-tight font-semibold group-data-[collapsible=icon]:hidden">
-                {name}
+        <div className="flex min-w-0 items-center bg-transparent">
+            <span className="group-data-[collapsible=icon]:hidden">
+                <BrandWordmark size="md" />
+            </span>
+            <span
+                aria-hidden="true"
+                className="hidden font-sans text-sm font-bold tracking-tight whitespace-nowrap group-data-[collapsible=icon]:inline-flex"
+            >
+                <span className="text-charcoal dark:text-foreground">AE</span>
+                <span className="text-brand-600 dark:text-brand-400">E</span>
             </span>
         </div>
     );

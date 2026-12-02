@@ -16,6 +16,9 @@ class JoinByCodeRequest extends FormRequest
         return [
             'invite_code' => ['required', 'string', 'max:32'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'requested_share_units' => ['nullable', 'numeric', 'min:0.01', 'max:50'],
+            'preferred_contribution_amount' => ['nullable', 'numeric', 'min:1'],
+            'schedule_preference' => ['nullable', 'string', 'max:255'],
         ];
     }
 }

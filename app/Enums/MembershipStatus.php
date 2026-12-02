@@ -7,6 +7,7 @@ enum MembershipStatus: string
     case Pending = 'pending';
     case Active = 'active';
     case Suspended = 'suspended';
+    case Expired = 'expired';
     case Withdrawn = 'withdrawn';
     case Expelled = 'expelled';
 
@@ -16,6 +17,7 @@ enum MembershipStatus: string
             self::Pending => 'Pending Approval',
             self::Active => 'Active Member',
             self::Suspended => 'Suspended',
+            self::Expired => 'Expired',
             self::Withdrawn => 'Withdrawn',
             self::Expelled => 'Expelled',
         };

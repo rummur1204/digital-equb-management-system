@@ -1,9 +1,10 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, setLayoutProps } from '@inertiajs/react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslation } from '@/hooks/use-translation';
 import { store } from '@/routes/password/confirm';
 /* @chisel-passkeys */
 import {
@@ -14,9 +15,16 @@ import PasskeyVerify from '@/components/passkey-verify';
 /* @end-chisel-passkeys */
 
 export default function ConfirmPassword() {
+    const { t } = useTranslation();
+
+    setLayoutProps({
+        title: t('auth.confirmPasswordTitle'),
+        description: t('auth.confirmPasswordDescription'),
+    });
+
     return (
         <>
-            <Head title="Confirm password" />
+            <Head title={t('auth.confirmPasswordTitle')} />
 
             {/* @chisel-passkeys */}
             <PasskeyVerify
@@ -24,9 +32,9 @@ export default function ConfirmPassword() {
                     options: confirmOptions(),
                     submit: confirmStore(),
                 }}
-                label="Confirm with passkey"
-                loadingLabel="Confirming..."
-                separator="Or confirm with password"
+                label={t('auth.confirmWithPasskey')}
+                loadingLabel={t('auth.confirming')}
+                separator={t('auth.orConfirmWithPassword')}
             />
             {/* @end-chisel-passkeys */}
 
@@ -34,11 +42,15 @@ export default function ConfirmPassword() {
                 {({ processing, errors }) => (
                     <div className="space-y-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="password">Password</Label>
+                            <Label htmlFor="password">
+                                {t('auth.password')}
+                            </Label>
                             <PasswordInput
                                 id="password"
                                 name="password"
-                                placeholder="Enter your password"
+                                placeholder={t(
+                                    'auth.confirmPasswordPlaceholder',
+                                )}
                                 autoComplete="current-password"
                                 autoFocus
                                 className="h-11"
@@ -55,7 +67,7 @@ export default function ConfirmPassword() {
                                 data-test="confirm-password-button"
                             >
                                 {processing && <Spinner />}
-                                Confirm password
+                                {t('auth.confirmPasswordTitle')}
                             </Button>
                         </div>
                     </div>
@@ -64,9 +76,3 @@ export default function ConfirmPassword() {
         </>
     );
 }
-
-ConfirmPassword.layout = {
-    title: 'Confirm password',
-    description:
-        'This is a secure area of the application. Please confirm your password before continuing.',
-};

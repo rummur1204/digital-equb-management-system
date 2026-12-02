@@ -1,6 +1,7 @@
-﻿import { Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
 import { Info, Shuffle, Users, XCircle } from 'lucide-react';
 import { LotteryDrum } from '@/components/lottery-drum';
+import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
@@ -12,12 +13,20 @@ interface EligibleMember {
     full_name: string;
     membership_number: string;
     role: string;
+    share_units: number;
+    weight: number;
+    win_probability: number;
+    payout_amount: number;
 }
 
 interface Props {
     group: EqubGroup;
     cycle: EqubCycle;
     nextSequence: number;
+    shareBased: boolean;
+    fullShareAmount: number;
+    totalShareUnits: number;
+    poolAmount: number;
     eligibleMembers: EligibleMember[];
     existingDraws: LotteryDraw[];
 }
@@ -26,6 +35,10 @@ export default function LotteryPrepare({
     group,
     cycle,
     nextSequence,
+    shareBased,
+    fullShareAmount,
+    totalShareUnits,
+    poolAmount,
     eligibleMembers,
     existingDraws,
 }: Props) {
@@ -41,19 +54,19 @@ export default function LotteryPrepare({
 
     return (
         <>
-            <Head title={`Lottery Draw #${nextSequence} â€” ${group.name}`} />
+            <Head title={`Lottery Draw #${nextSequence} -- ${group.name}`} />
 
             <PageContainer>
                 <PageHeader
                     title={`Lottery Draw #${nextSequence}`}
-                    description={`Cryptographic server-side draw for ${group.name}. ${eligibleMembers.length} eligible member${eligibleMembers.length !== 1 ? 's' : ''}. Result is immutable.`}
+                    description={`${eligibleMembers.length} eligible member${eligibleMembers.length !== 1 ? 's' : ''}${shareBased ? ` · ${totalShareUnits} share tickets` : ''} · ${formatEtb(poolAmount)} round pot${shareBased ? ` · ${formatEtb(fullShareAmount)} per full share` : ''}`}
                 />
 
                 <div className="grid gap-6 lg:grid-cols-3">
                     {/* Lottery drum animation - main column */}
                     <div className="lg:col-span-2">
                         <Card className="overflow-hidden">
-                            <CardHeader className="bg-gradient-to-r from-purple-50 to-violet-50 pb-3 dark:from-purple-950/30 dark:to-violet-950/30">
+                            <CardHeader className="border-b border-border/60 pb-3">
                                 <CardTitle className="flex items-center gap-2 text-base">
                                     <Shuffle className="h-5 w-5 text-brand-600" />
                                     Lottery Draw Machine
@@ -77,7 +90,7 @@ export default function LotteryPrepare({
                             <div className="grid list-none grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
                                 <div className="flex items-start gap-1.5">
                                     <span className="mt-0.5 text-red-400">
-                                        âœ—
+                                        x
                                     </span>
                                     <span>
                                         Already received a payout in Cycle #
@@ -86,7 +99,7 @@ export default function LotteryPrepare({
                                 </div>
                                 <div className="flex items-start gap-1.5">
                                     <span className="mt-0.5 text-red-400">
-                                        âœ—
+                                        x
                                     </span>
                                     <span>
                                         Has overdue contribution obligation
@@ -94,7 +107,7 @@ export default function LotteryPrepare({
                                 </div>
                                 <div className="flex items-start gap-1.5">
                                     <span className="mt-0.5 text-red-400">
-                                        âœ—
+                                        x
                                     </span>
                                     <span>
                                         Current contribution not verified
@@ -102,7 +115,7 @@ export default function LotteryPrepare({
                                 </div>
                                 <div className="flex items-start gap-1.5">
                                     <span className="mt-0.5 text-red-400">
-                                        âœ—
+                                        x
                                     </span>
                                     <span>Suspended or withdrawn members</span>
                                 </div>
@@ -150,6 +163,22 @@ export default function LotteryPrepare({
                                                     <p className="font-mono text-xs text-muted-foreground">
                                                         {m.membership_number}
                                                     </p>
+                                                    {shareBased && (
+                                                        <p className="mt-0.5 text-xs text-muted-foreground">
+                                                            {m.share_units}{' '}
+                                                            share
+                                                            {m.share_units === 1
+                                                                ? ''
+                                                                : 's'}{' '}
+                                                            ·{' '}
+                                                            {m.win_probability}%
+                                                            chance ·{' '}
+                                                            {formatEtb(
+                                                                m.payout_amount,
+                                                            )}{' '}
+                                                            if drawn
+                                                        </p>
+                                                    )}
                                                 </div>
                                                 <Badge
                                                     variant="outline"
@@ -187,7 +216,7 @@ export default function LotteryPrepare({
                                                 <span className="ml-2 truncate font-medium">
                                                     {d.winning_membership
                                                         ?.member_profile
-                                                        ?.full_name ?? 'â€”'}
+                                                        ?.full_name ?? '--'}
                                                 </span>
                                                 <Badge
                                                     variant="outline"

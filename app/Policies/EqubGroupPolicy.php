@@ -64,6 +64,45 @@ class EqubGroupPolicy
 
     public function activate(User $user, EqubGroup $group): bool
     {
-        return $user->can('groups.activate');
+        if ($user->can('groups.activate')) {
+            return true;
+        }
+
+        return $user->hasGroupPermission($group, 'groups.activate');
+    }
+
+    public function suspend(User $user, EqubGroup $group): bool
+    {
+        return $user->can('groups.update');
+    }
+
+    public function resume(User $user, EqubGroup $group): bool
+    {
+        return $user->can('groups.update');
+    }
+
+    public function close(User $user, EqubGroup $group): bool
+    {
+        return $user->can('groups.close');
+    }
+
+    public function approveRule(User $user, EqubGroup $group): bool
+    {
+        return $user->can('rules.approve');
+    }
+
+    public function activateRule(User $user, EqubGroup $group): bool
+    {
+        return $user->can('rules.activate');
+    }
+
+    public function assignStaff(User $user, EqubGroup $group): bool
+    {
+        return $user->can('groups.assign_staff');
+    }
+
+    public function manageInviteCode(User $user, EqubGroup $group): bool
+    {
+        return $user->can('groups.update');
     }
 }

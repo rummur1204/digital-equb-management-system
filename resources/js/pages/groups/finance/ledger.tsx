@@ -1,4 +1,4 @@
-﻿import { Head, setLayoutProps } from '@inertiajs/react';
+import { Head, setLayoutProps } from '@inertiajs/react';
 import {
     ChevronDown,
     ChevronRight,
@@ -103,7 +103,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
 
     return (
         <>
-            <Head title={`${t('finance.generalLedger')} â€” ${group.name}`} />
+            <Head title={`${t('finance.generalLedger')} -- ${group.name}`} />
             <PageContainer size="wide">
                 <PageHeader
                     eyebrow="Finance"
@@ -114,7 +114,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                     })}
                     icon={Layers}
                     backHref={`/groups/${group.id}/finance`}
-                    backLabel="Finance overview"
+                    backLabel={t('finance.title')}
                     actions={
                         <Button
                             variant="outline"
@@ -285,7 +285,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                                                     {line
                                                                         .account
                                                                         ?.name ??
-                                                                        'â€”'}
+                                                                        '--'}
                                                                 </p>
                                                             </div>
                                                         ),
@@ -300,7 +300,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                                         render: (line) => (
                                                             <span className="text-xs text-muted-foreground">
                                                                 {line.memo ||
-                                                                    'â€”'}
+                                                                    '--'}
                                                             </span>
                                                         ),
                                                     },
@@ -319,7 +319,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                                                     ? formatEtb(
                                                                           line.debit,
                                                                       )
-                                                                    : 'â€”'}
+                                                                    : '--'}
                                                             </span>
                                                         ),
                                                     },
@@ -338,7 +338,7 @@ export default function FinanceLedger({ group, ledger }: Props) {
                                                                     ? formatEtb(
                                                                           line.credit,
                                                                       )
-                                                                    : 'â€”'}
+                                                                    : '--'}
                                                             </span>
                                                         ),
                                                     },

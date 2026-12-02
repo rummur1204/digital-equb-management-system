@@ -42,7 +42,6 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
-            'logo_url' => asset('assets/logo.png').'?v='.(file_exists(public_path('assets/logo.png')) ? filemtime(public_path('assets/logo.png')) : time()),
             'auth' => [
                 'user' => $user,
                 'roles' => $user?->getRoleNames()->sort()->values()->all() ?? [],

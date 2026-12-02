@@ -15,6 +15,8 @@ class LotteryDrawParticipant extends Model
     {
         return [
             'is_eligible' => 'boolean',
+            'share_units' => 'decimal:2',
+            'weight' => 'decimal:4',
         ];
     }
 

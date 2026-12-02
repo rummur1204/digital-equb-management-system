@@ -32,10 +32,50 @@ class RoleController extends Controller
                 'is_super_admin' => $role->name === 'super-admin',
             ]);
 
+        $permissionGroups = collect(PermissionCatalog::GROUPED)
+            ->map(static fn (array $permissions, string $module): array => [
+                'module' => $module,
+                'permissions' => $permissions,
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('admin/roles/index', [
             'roles' => $roles,
+            'permissionGroups' => $permissionGroups,
             'canManagePermissions' => $request->user()?->can('permissions.manage') ?? false,
         ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        abort_unless($this->canManagePermissions($request), 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:64', 'unique:roles,name'],
+            'permissions' => ['array'],
+            'permissions.*' => ['string', 'exists:permissions,name'],
+        ]);
+
+        $role = Role::create([
+            'name' => \Illuminate\Support\Str::slug($validated['name']),
+            'guard_name' => 'web',
+        ]);
+
+        if (! empty($validated['permissions'])) {
+            $this->authorization->syncRolePermissions(
+                $role,
+                $validated['permissions'],
+                $request->user(),
+            );
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => "Role {$role->name} created.",
+        ]);
+
+        return back();
     }
 
     public function edit(Request $request, Role $role): Response

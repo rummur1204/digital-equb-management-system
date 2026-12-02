@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
-import { LogIn, Mail, ShieldCheck, Sparkles } from 'lucide-react';
+import { LogIn, Mail, Sparkles } from 'lucide-react';
 import { useState } from 'react';
+import AuthLogo from '@/components/auth-logo';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslation } from '@/hooks/use-translation';
 import { store } from '@/routes/login';
 
 interface LoginModalProps {
@@ -26,6 +28,7 @@ export function LoginModal({ trigger, defaultOpen = false }: LoginModalProps) {
     const [open, setOpen] = useState(defaultOpen);
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
+    const { t } = useTranslation();
 
     const fillDemoAdmin = () => {
         setEmail('admin@gmail.com');
@@ -39,24 +42,18 @@ export function LoginModal({ trigger, defaultOpen = false }: LoginModalProps) {
                 {/* Header with emerald gradient motif */}
                 <div className="bg-gradient-to-r from-emerald-600 via-teal-700 to-slate-900 px-6 pt-7 pb-6 text-white">
                     <div className="mb-3 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                            <div className="flex size-9 items-center justify-center rounded-lg border border-white/20 bg-white/10 backdrop-blur-md">
-                                <ShieldCheck className="size-5 text-emerald-300" />
-                            </div>
-                            <span className="text-xs font-semibold tracking-wider text-emerald-200 uppercase">
-                                Secure Portal
-                            </span>
+                        <div className="inline-flex items-center rounded-md bg-white px-2.5 py-1 shadow-xs">
+                            <AuthLogo size="sm" />
                         </div>
                         <span className="rounded-full bg-white/15 px-2 py-0.5 font-mono text-[11px] text-emerald-100">
                             v1.0
                         </span>
                     </div>
                     <DialogTitle className="text-xl font-bold tracking-tight text-white">
-                        Equb Management System
+                        {t('common.digitalEqubSystem')}
                     </DialogTitle>
                     <DialogDescription className="mt-1 text-xs text-emerald-100/90">
-                        የኢትዮጵያ ዲጂታል ዕቁብ አስተዳደር — Secure Staff & Member
-                        Authentication
+                        {t('auth.loginSubtitle')}
                     </DialogDescription>
                 </div>
 

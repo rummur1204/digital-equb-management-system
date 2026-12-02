@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\AccountType;
+use App\Enums\PaymentType;
 use App\Models\EqubCycle;
 use App\Models\EqubGroup;
 use App\Models\FinancialAccount;
@@ -12,6 +13,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalEntryLine;
 use App\Models\Payment;
 use App\Models\Payout;
+use App\Models\Refund;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -100,9 +102,10 @@ class FinancialLedgerService
         ?int $sourceId,
         string $postingKey,
         array $lines,
-        User $actor
+        User $actor,
+        ?int $reversalOfId = null
     ): JournalEntry {
-        return DB::transaction(function () use ($group, $cycle, $description, $sourceType, $sourceId, $postingKey, $lines, $actor) {
+        return DB::transaction(function () use ($group, $cycle, $description, $sourceType, $sourceId, $postingKey, $lines, $actor, $reversalOfId) {
             // Idempotency check
             $existing = JournalEntry::where('posting_key', $postingKey)->first();
             if ($existing) {
@@ -137,6 +140,7 @@ class FinancialLedgerService
                 'source_type' => $sourceType,
                 'source_id' => $sourceId,
                 'posting_key' => $postingKey,
+                'reversal_of_id' => $reversalOfId,
                 'posted_by' => $actor->id,
                 'posted_at' => now(),
                 'created_at' => now(),
@@ -305,6 +309,105 @@ class FinancialLedgerService
                 ],
             ],
             actor: $actor
+        );
+    }
+
+    /**
+     * Post a refund as a compensating entry against the original posting.
+     * The original journal entry is linked but never modified or deleted.
+     */
+    public function postRefund(Refund $refund, User $actor): JournalEntry
+    {
+        $group = $refund->group;
+        $this->setupChartOfAccounts($group, $actor);
+
+        $original = null;
+
+        if ($refund->payment) {
+            $prefix = match ($refund->payment->payment_type) {
+                PaymentType::Deposit => 'payment:deposit:',
+                PaymentType::Contribution => 'payment:contribution:',
+                default => 'payment:other:',
+            };
+
+            $original = JournalEntry::where('equb_group_id', $group->id)
+                ->where('posting_key', "{$prefix}{$refund->payment_id}:verified")
+                ->first();
+        } elseif ($refund->payout_id) {
+            $original = JournalEntry::where('equb_group_id', $group->id)
+                ->where('posting_key', "payout:disbursement:{$refund->payout_id}:disbursed")
+                ->first();
+        }
+
+        $method = $refund->payment?->method?->value ?? $refund->payout?->method;
+        $assetCode = match ($method) {
+            'cash' => '1000',
+            'mobile_money', 'telebirr', 'cbe_birr' => '1020',
+            default => '1010',
+        };
+
+        $liabilityCode = match (true) {
+            $refund->payout_id !== null => '2020',
+            $refund->payment?->payment_type === PaymentType::Deposit => '2010',
+            $refund->payment?->payment_type === PaymentType::Penalty => '4010',
+            default => '2020',
+        };
+
+        $originalDebitAccountId = $original?->lines()->where('debit', '>', 0)->first()?->financial_account_id;
+        $originalCreditAccountId = $original?->lines()->where('credit', '>', 0)->first()?->financial_account_id;
+
+        if ($refund->payout_id !== null) {
+            $assetAccountId = $originalCreditAccountId ?? $this->getOrCreateAccount($group, $assetCode)->id;
+            $liabilityAccountId = $originalDebitAccountId ?? $this->getOrCreateAccount($group, $liabilityCode)->id;
+        } else {
+            $assetAccountId = $originalDebitAccountId ?? $this->getOrCreateAccount($group, $assetCode)->id;
+            $liabilityAccountId = $originalCreditAccountId ?? $this->getOrCreateAccount($group, $liabilityCode)->id;
+        }
+
+        $lines = $refund->payout_id !== null
+            ? [
+                [
+                    'account_id' => $assetAccountId,
+                    'member_profile_id' => $refund->member_profile_id,
+                    'debit' => $refund->amount,
+                    'credit' => 0.00,
+                    'memo' => 'Reversal of payout returned to asset account',
+                ],
+                [
+                    'account_id' => $liabilityAccountId,
+                    'member_profile_id' => $refund->member_profile_id,
+                    'debit' => 0.00,
+                    'credit' => $refund->amount,
+                    'memo' => 'Payout reversal restored to contributions pool',
+                ],
+            ]
+            : [
+                [
+                    'account_id' => $liabilityAccountId,
+                    'member_profile_id' => $refund->member_profile_id,
+                    'debit' => $refund->amount,
+                    'credit' => 0.00,
+                    'memo' => 'Reversal of original receipt',
+                ],
+                [
+                    'account_id' => $assetAccountId,
+                    'member_profile_id' => $refund->member_profile_id,
+                    'debit' => 0.00,
+                    'credit' => $refund->amount,
+                    'memo' => 'Refund paid out from asset account',
+                ],
+            ];
+
+        return $this->recordJournalEntry(
+            group: $group,
+            cycle: $refund->payment?->cycle ?? $refund->payout?->cycle,
+            description: "Refund {$refund->reference} - {$refund->reason}",
+            sourceType: 'refunds',
+            sourceId: $refund->id,
+            postingKey: "refund:{$refund->id}:posted",
+            lines: $lines,
+            actor: $actor,
+            reversalOfId: $original?->id,
         );
     }
 

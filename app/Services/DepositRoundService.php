@@ -62,12 +62,13 @@ class DepositRoundService
 
             // Automatically pre-configure configured number of initial deposit rounds
             if ($activeRule && $activeRule->initial_deposit_rounds > 0) {
+                $firstRound = null;
                 for ($seq = 1; $seq <= $activeRule->initial_deposit_rounds; $seq++) {
                     $opensOn = now()->addDays(($seq - 1) * 7)->toDateString();
                     $dueOn = now()->addDays(($seq * 7) - 2)->toDateString();
                     $closesOn = now()->addDays($seq * 7)->toDateString();
 
-                    $this->createDepositRound($cycle, $seq, [
+                    $round = $this->createDepositRound($cycle, $seq, [
                         'label' => "Initial Deposit Round {$seq}",
                         'amount_per_member' => $activeRule->initial_deposit_amount,
                         'opens_on' => $opensOn,
@@ -75,6 +76,14 @@ class DepositRoundService
                         'closes_on' => $closesOn,
                         'requires_previous_close' => true,
                     ], $actor);
+
+                    if ($seq === 1) {
+                        $firstRound = $round;
+                    }
+                }
+
+                if ($firstRound) {
+                    $this->openRound($firstRound, $actor);
                 }
             }
 
@@ -200,7 +209,9 @@ class DepositRoundService
                 'method' => $data['method'] ?? PaymentMethod::BankTransfer,
                 'reference' => $data['reference'] ?? null,
                 'paid_on' => $data['paid_on'] ?? now()->toDateString(),
-                'status' => PaymentStatus::Submitted,
+                'status' => PaymentStatus::Verified,
+                'verified_at' => now(),
+                'verified_by' => $submitter->id,
                 'idempotency_key' => 'dep-'.$obligation->id.'-'.Str::uuid(),
                 'evidence_file_path' => $data['evidence_file_path'] ?? null,
                 'notes' => $data['notes'] ?? null,
@@ -212,38 +223,44 @@ class DepositRoundService
                 'amount' => $amount,
             ]);
 
+            PaymentVerification::create([
+                'payment_id' => $payment->id,
+                'decision' => 'verified',
+                'amount_verified' => $amount,
+                'verifier_user_id' => $submitter->id,
+                'decided_at' => now(),
+                'reason' => 'Automatically confirmed on deposit payment',
+            ]);
+
             $obligation->update([
-                'status' => DepositObligationStatus::Submitted,
+                'status' => DepositObligationStatus::Verified,
                 'amount_paid' => $amount,
             ]);
 
+            $this->issueReceipt($payment, $submitter);
+            $this->ledgerService->postInitialDeposit($payment, $submitter);
+
             $this->auditService->log(
-                event: 'payment.submitted',
+                event: 'payment.recorded_and_verified',
                 auditable: $payment,
                 before: [],
                 after: ['amount' => $amount, 'obligation_id' => $obligation->id],
                 equbGroupId: $round->equb_group_id
             );
 
-            return $payment;
+            $this->statusWorkflow->onPaymentVerified($payment, $submitter->id);
+
+            return $payment->fresh();
         });
     }
 
     public function verifyDepositPayment(Payment $payment, User $verifier, string $decision, ?string $reason = null): Payment
     {
-        return DB::transaction(function () use ($payment, $verifier, $decision, $reason) {
-            // Maker-Checker Invariant - Skip for super-admins (they can verify their own payments)
-            if ($payment->submitted_by_user_id === $verifier->id && ! $verifier->isSuperAdmin()) {
-                throw ValidationException::withMessages([
-                    'verifier' => ['Maker-checker violation: the user who submitted payment evidence cannot verify it.'],
-                ]);
-            }
+        if ($payment->status === PaymentStatus::Verified) {
+            return $payment;
+        }
 
-            if ($payment->status === PaymentStatus::Verified) {
-                throw ValidationException::withMessages([
-                    'payment' => ['This payment is already verified.'],
-                ]);
-            }
+        return DB::transaction(function () use ($payment, $verifier, $decision, $reason) {
 
             if ($decision === 'verified') {
                 $payment->update([

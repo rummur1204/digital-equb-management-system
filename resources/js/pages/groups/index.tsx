@@ -1,14 +1,13 @@
 import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
 import {
     CircleDot,
-    Coins,
     Compass,
     Filter,
     Hash,
     MapPin,
     Plus,
-    RotateCw,
     Search,
+    UserPlus,
     Users,
     X,
 } from 'lucide-react';
@@ -18,8 +17,6 @@ import { EmptyState } from '@/components/empty-state';
 import { Pagination } from '@/components/pagination';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
-import { StatusBadge } from '@/components/status-badge';
-import { SummaryCard } from '@/components/summary-card';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -38,12 +35,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { GROUP_STATUS_OPTIONS, statusDotClass } from '@/constants/status';
-import { useFlashToast } from '@/hooks/use-flash-toast';
+import { GROUP_STATUS_OPTIONS } from '@/constants/status';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useTranslation } from '@/hooks/use-translation';
-import { cn } from '@/lib/utils';
-import type { EqubGroup, GroupVisibility, Paginated } from '@/types';
+import type { EqubGroup, Paginated } from '@/types';
 
 type Filters = {
     search?: string;
@@ -56,7 +51,10 @@ type Filters = {
     has_slots?: string;
 };
 
-type GroupRecord = EqubGroup & { active_memberships_count: number };
+type GroupRecord = EqubGroup & {
+    active_memberships_count: number;
+    can_manage?: boolean;
+};
 
 type Props = {
     groups: Paginated<GroupRecord>;
@@ -72,18 +70,6 @@ const FREQ_LABEL: Record<string, string> = {
     monthly: 'Monthly',
 };
 
-const VISIBILITY_BADGE: Record<GroupVisibility, string> = {
-    public: 'border-brand-500/30 bg-brand-500/10 text-brand-700',
-    private: 'border-border bg-muted text-muted-foreground',
-    invite_only: 'border-border bg-muted text-muted-foreground',
-};
-
-const VISIBILITY_LABEL: Record<GroupVisibility, string> = {
-    public: 'Public',
-    private: 'Private',
-    invite_only: 'Invite only',
-};
-
 function GroupCard({
     group,
     canManage,
@@ -94,135 +80,65 @@ function GroupCard({
     const rule = group.active_rule;
     const memberCount = group.active_memberships_count ?? 0;
     const slots = group.max_members - memberCount;
-    const fillPct = Math.min(
-        100,
-        (memberCount / (group.max_members || 1)) * 100,
-    );
     const isFull = slots <= 0;
+    const managesThisGroup = group.can_manage ?? canManage;
 
     return (
         <Link
             href={`/groups/${group.id}`}
-            className="group flex flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs transition-all duration-200 hover:border-brand-500/50 hover:shadow-md"
+            className="group flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card transition-colors hover:border-brand-500/40"
         >
-            <div className={cn('h-1 w-full', statusDotClass(group.status))} />
-
             <div className="flex flex-1 flex-col gap-3 p-5">
-                <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                        <h3 className="truncate text-sm leading-snug font-semibold text-foreground transition-colors group-hover:text-brand-700 dark:group-hover:text-brand-300">
-                            {group.name}
-                        </h3>
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                            {group.group_code}
-                        </span>
-                    </div>
-                    <StatusBadge
-                        status={group.status}
-                        showDot
-                        className="shrink-0"
-                    />
+                <div className="min-w-0">
+                    <h3 className="truncate text-base leading-snug font-semibold text-foreground transition-colors group-hover:text-brand-700 dark:group-hover:text-brand-300">
+                        {group.name}
+                    </h3>
+                    <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                        {group.group_code}
+                    </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                        className={cn(
-                            'rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase',
-                            VISIBILITY_BADGE[group.visibility ?? 'public'],
-                        )}
-                    >
-                        {VISIBILITY_LABEL[group.visibility ?? 'public']}
-                    </span>
-                    {group.category && (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                            {group.category}
-                        </span>
-                    )}
-                </div>
-
-                {rule ? (
-                    <div className="grid grid-cols-2 gap-2">
-                        <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
-                            <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                                Contribution
-                            </p>
-                            <p className="mt-0.5 text-sm font-bold text-foreground">
-                                {Number(
-                                    rule.contribution_amount,
-                                ).toLocaleString()}{' '}
-                                ETB
-                            </p>
-                            <p className="text-[10px] text-muted-foreground capitalize">
+                <p className="text-sm font-semibold text-foreground">
+                    {rule ? (
+                        <>
+                            {Number(rule.contribution_amount).toLocaleString()}{' '}
+                            ETB
+                            <span className="ml-1 text-xs font-normal text-muted-foreground">
+                                /{' '}
                                 {FREQ_LABEL[rule.contribution_frequency] ??
                                     rule.contribution_frequency}
-                            </p>
-                        </div>
-                        <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
-                            <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                                Deposit
-                            </p>
-                            <p className="mt-0.5 text-sm font-bold text-foreground">
-                                {Number(
-                                    rule.initial_deposit_amount,
-                                ).toLocaleString()}{' '}
-                                ETB
-                            </p>
-                            <p className="text-[10px] text-muted-foreground">
-                                × {rule.initial_deposit_rounds} round(s)
-                            </p>
-                        </div>
-                    </div>
-                ) : (
-                    <p className="text-xs text-muted-foreground">
-                        Rules not configured
-                    </p>
-                )}
-
-                <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1">
-                            <Users className="size-3" />
-                            {memberCount} / {group.max_members} members
-                        </span>
-                        {isFull ? (
-                            <span className="font-medium">Full</span>
-                        ) : (
-                            <span className="font-medium text-brand-600">
-                                {slots} slot{slots !== 1 ? 's' : ''} open
                             </span>
-                        )}
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                        <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                                width: `${fillPct}%`,
-                                backgroundColor: isFull
-                                    ? '#9ca3af'
-                                    : 'var(--color-brand-600)',
-                            }}
-                        />
-                    </div>
+                        </>
+                    ) : (
+                        <span className="text-sm font-normal text-muted-foreground">
+                            Rules not configured
+                        </span>
+                    )}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {group.location && (
+                        <span className="inline-flex items-center gap-1">
+                            <MapPin className="size-3 shrink-0" />
+                            <span className="truncate">{group.location}</span>
+                        </span>
+                    )}
+                    <span className="inline-flex items-center gap-1">
+                        <Users className="size-3" />
+                        {isFull
+                            ? 'Group full'
+                            : `${slots} slot${slots !== 1 ? 's' : ''} open`}
+                    </span>
                 </div>
 
-                {group.location && (
-                    <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                        <MapPin className="size-3 shrink-0" />
-                        <span className="truncate">{group.location}</span>
-                    </p>
-                )}
-
                 <div className="mt-auto pt-1">
-                    <Button
-                        size="sm"
-                        className="w-full bg-brand-600 text-xs font-medium text-white hover:bg-brand-700"
-                    >
-                        {canManage
+                    <span className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-brand-600 px-3 text-xs font-medium text-white group-hover:bg-brand-700">
+                        {managesThisGroup
                             ? 'Manage group'
                             : isFull
                               ? 'Group full'
-                              : 'View & request to join'}
-                    </Button>
+                              : 'View group'}
+                    </span>
                 </div>
             </div>
         </Link>
@@ -255,19 +171,23 @@ function JoinByCodeDialog() {
                     className="gap-2 border-border font-medium"
                 >
                     <Hash className="size-4" />
-                    {t('explore.joinByCode')}
+                    {t('groups.discovery.joinByCode')}
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-sm">
                 <DialogHeader>
-                    <DialogTitle>{t('explore.joinByCode')}</DialogTitle>
+                    <DialogTitle>
+                        {t('groups.discovery.joinByCode')}
+                    </DialogTitle>
                     <DialogDescription>
-                        {t('explore.joinByCodeDescription')}
+                        {t('groups.discovery.joinByCodeDescription')}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4 pt-1">
                     <div className="space-y-1.5">
-                        <Label htmlFor="invite_code">{t('explore.code')}</Label>
+                        <Label htmlFor="invite_code">
+                            {t('groups.discovery.code')}
+                        </Label>
                         <Input
                             id="invite_code"
                             placeholder="e.g. EQB-ABCD1234"
@@ -292,7 +212,9 @@ function JoinByCodeDialog() {
                         className="w-full bg-brand-600 font-medium text-white hover:bg-brand-700"
                         disabled={processing || !data.invite_code}
                     >
-                        {processing ? 'Requesting…' : t('explore.submitJoin')}
+                        {processing
+                            ? 'Requesting…'
+                            : t('groups.discovery.submitJoin')}
                     </Button>
                 </form>
             </DialogContent>
@@ -306,9 +228,8 @@ export default function GroupsIndex({
     canManage,
     isAuthenticated,
 }: Props) {
-    const { can } = usePermissions();
+    const { can, hasRole, isSuperAdmin } = usePermissions();
     const { t } = useTranslation();
-    useFlashToast();
 
     const [localFilters, setLocalFilters] = useState<Filters>({ ...filters });
     const [filtersOpen, setFiltersOpen] = useState(false);
@@ -338,10 +259,6 @@ export default function GroupsIndex({
     const hasActiveFilters = Object.values(filters).some(
         (value) => value !== undefined && value !== '',
     );
-    const activeCount = groups.data.filter(
-        (group) => group.status === 'active',
-    ).length;
-
     setLayoutProps({
         breadcrumbs: [
             { title: canManage ? 'Equb Groups' : 'Groups', href: '/groups' },
@@ -350,79 +267,65 @@ export default function GroupsIndex({
 
     return (
         <>
-            <Head title={canManage ? t('groups.title') : t('explore.title')} />
+            <Head
+                title={
+                    canManage ? t('groups.title') : t('groups.discovery.title')
+                }
+            />
 
             <PageContainer>
                 <PageHeader
-                    title={canManage ? t('groups.title') : t('explore.title')}
+                    title={
+                        canManage
+                            ? t('groups.title')
+                            : t('groups.discovery.title')
+                    }
                     description={
                         canManage
                             ? t('groups.description')
-                            : t('explore.description')
+                            : t('groups.discovery.description')
                     }
                     icon={canManage ? CircleDot : Compass}
                     actions={
-                        <>
-                            {isAuthenticated ? (
+                        isSuperAdmin || hasRole('organizer') ? (
+                            <>
                                 <JoinByCodeDialog />
-                            ) : (
-                                <Button
-                                    asChild
-                                    variant="outline"
-                                    className="gap-2 border-border font-medium"
-                                >
-                                    <Link href="/login">
-                                        <Hash className="size-4" />
-                                        {t('explore.joinByCode')}
-                                    </Link>
-                                </Button>
-                            )}
-                            {can('groups.create') && (
-                                <Button
-                                    asChild
-                                    className="bg-brand-600 text-white shadow-sm hover:bg-brand-700"
-                                >
-                                    <Link href="/groups/create">
-                                        <Plus className="size-4" />
-                                        {t('groups.createGroup')}
-                                    </Link>
-                                </Button>
-                            )}
-                        </>
+                                {can('groups.create') && (
+                                    <Button
+                                        asChild
+                                        className="bg-brand-600 text-white shadow-none hover:bg-brand-700"
+                                    >
+                                        <Link href="/groups/create">
+                                            <Plus className="size-4" />
+                                            {t('groups.createGroup')}
+                                        </Link>
+                                    </Button>
+                                )}
+                            </>
+                        ) : !isAuthenticated ? (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="gap-2 border-border font-medium"
+                            >
+                                <Link href="/register">
+                                    <UserPlus className="size-4" />
+                                    Register to join
+                                </Link>
+                            </Button>
+                        ) : undefined
                     }
                 />
 
-                <div className="grid gap-4 sm:grid-cols-3">
-                    <SummaryCard
-                        label={t('groups.title')}
-                        value={groups.total}
-                        hint={
-                            canManage
-                                ? 'All configured groups'
-                                : 'Groups open to joining'
-                        }
-                        icon={CircleDot}
-                    />
-                    <SummaryCard
-                        label={t('common.active')}
-                        value={activeCount}
-                        hint="Currently collecting"
-                        icon={RotateCw}
-                    />
-                    <SummaryCard
-                        label={t('common.currency')}
-                        value="ETB"
-                        hint="Ethiopian Birr"
-                        icon={Coins}
-                    />
-                </div>
-
-                <form onSubmit={applyFilters} className="space-y-3">
+                <form
+                    onSubmit={applyFilters}
+                    className="space-y-3 rounded-2xl border border-border/70 bg-card p-4 shadow-none"
+                >
                     <div className="flex flex-wrap gap-2">
                         <div className="relative min-w-56 flex-1">
                             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                             <Input
-                                placeholder={t('explore.search')}
+                                placeholder={t('groups.discovery.search')}
                                 value={localFilters.search ?? ''}
                                 onChange={(event) =>
                                     setLocalFilters((previous) => ({
@@ -433,25 +336,29 @@ export default function GroupsIndex({
                                 className="pl-9"
                             />
                         </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="gap-2 border-border"
-                            onClick={() => setFiltersOpen((open) => !open)}
-                        >
-                            <Filter className="size-4" />
-                            Filters
-                            {hasActiveFilters && (
-                                <span className="flex size-5 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
-                                    ✓
-                                </span>
-                            )}
-                        </Button>
+                        {canManage && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="gap-2 border-border"
+                                onClick={() => setFiltersOpen((open) => !open)}
+                            >
+                                <Filter className="size-4" />
+                                Filters
+                                {hasActiveFilters && (
+                                    <span className="flex size-5 items-center justify-center rounded-full bg-brand-600 text-[10px] font-bold text-white">
+                                        ✓
+                                    </span>
+                                )}
+                            </Button>
+                        )}
                         <Button
                             type="submit"
                             className="bg-brand-600 font-medium text-white hover:bg-brand-700"
                         >
-                            {t('explore.applyFilters')}
+                            {canManage
+                                ? t('groups.discovery.applyFilters')
+                                : 'Search'}
                         </Button>
                         {hasActiveFilters && (
                             <Button
@@ -461,13 +368,13 @@ export default function GroupsIndex({
                                 className="gap-1 text-muted-foreground"
                             >
                                 <X className="size-4" />
-                                {t('explore.clearFilters')}
+                                {t('groups.discovery.clearFilters')}
                             </Button>
                         )}
                     </div>
 
-                    {filtersOpen && (
-                        <div className="grid gap-4 rounded-xl border border-border/70 bg-card p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
+                    {canManage && filtersOpen && (
+                        <div className="grid gap-4 rounded-xl border border-border/70 bg-card p-4 shadow-none sm:grid-cols-2 lg:grid-cols-4">
                             {canManage && (
                                 <div className="space-y-1.5">
                                     <Label>Status</Label>
@@ -506,7 +413,7 @@ export default function GroupsIndex({
                             )}
 
                             <div className="space-y-1.5">
-                                <Label>{t('explore.frequency')}</Label>
+                                <Label>{t('groups.discovery.frequency')}</Label>
                                 <Select
                                     value={localFilters.frequency ?? ''}
                                     onValueChange={(value) =>
@@ -522,13 +429,13 @@ export default function GroupsIndex({
                                     <SelectTrigger>
                                         <SelectValue
                                             placeholder={t(
-                                                'explore.anyFrequency',
+                                                'groups.discovery.anyFrequency',
                                             )}
                                         />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="__any">
-                                            {t('explore.anyFrequency')}
+                                            {t('groups.discovery.anyFrequency')}
                                         </SelectItem>
                                         {Object.entries(FREQ_LABEL).map(
                                             ([value, label]) => (
@@ -545,7 +452,7 @@ export default function GroupsIndex({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label>{t('explore.minAmount')}</Label>
+                                <Label>{t('groups.discovery.minAmount')}</Label>
                                 <Input
                                     type="number"
                                     min={0}
@@ -561,7 +468,7 @@ export default function GroupsIndex({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label>{t('explore.maxAmount')}</Label>
+                                <Label>{t('groups.discovery.maxAmount')}</Label>
                                 <Input
                                     type="number"
                                     min={0}
@@ -577,10 +484,10 @@ export default function GroupsIndex({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label>{t('explore.location')}</Label>
+                                <Label>{t('groups.discovery.location')}</Label>
                                 <Input
                                     placeholder={t(
-                                        'explore.locationPlaceholder',
+                                        'groups.discovery.locationPlaceholder',
                                     )}
                                     value={localFilters.location ?? ''}
                                     onChange={(event) =>
@@ -593,7 +500,7 @@ export default function GroupsIndex({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label>{t('explore.maxSize')}</Label>
+                                <Label>{t('groups.discovery.maxSize')}</Label>
                                 <Select
                                     value={localFilters.max_size ?? ''}
                                     onValueChange={(value) =>
@@ -608,12 +515,14 @@ export default function GroupsIndex({
                                 >
                                     <SelectTrigger>
                                         <SelectValue
-                                            placeholder={t('explore.anySize')}
+                                            placeholder={t(
+                                                'groups.discovery.anySize',
+                                            )}
                                         />
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="__any">
-                                            {t('explore.anySize')}
+                                            {t('groups.discovery.anySize')}
                                         </SelectItem>
                                         {[10, 20, 30, 50].map((size) => (
                                             <SelectItem
@@ -646,7 +555,7 @@ export default function GroupsIndex({
                                     htmlFor="has_slots"
                                     className="cursor-pointer text-sm"
                                 >
-                                    {t('explore.hasSlots')}
+                                    {t('groups.discovery.hasSlots')}
                                 </Label>
                             </div>
                         </div>
@@ -654,13 +563,15 @@ export default function GroupsIndex({
                 </form>
 
                 <p className="text-sm text-muted-foreground">
-                    {groups.total} group{groups.total !== 1 ? 's' : ''} found
+                    {t('groups.discovery.groupsFound', {
+                        count: groups.total,
+                    })}
                 </p>
 
                 {groups.data.length === 0 ? (
                     <EmptyState
-                        title={t('explore.noGroups')}
-                        description={t('explore.noGroupsHint')}
+                        title={t('groups.discovery.noGroups')}
+                        description={t('groups.discovery.noGroupsHint')}
                         action={
                             hasActiveFilters ? (
                                 <Button

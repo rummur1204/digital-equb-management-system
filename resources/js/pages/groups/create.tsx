@@ -22,6 +22,10 @@ type GroupFormData = {
     max_members: string;
     contribution_amount: string;
     contribution_frequency: string;
+    round_length_days: string;
+    share_based: boolean;
+    min_share_units: string;
+    max_share_units: string;
     expected_members: string;
     membership_mode: string;
     initial_deposit_rounds: string;
@@ -33,6 +37,7 @@ type GroupFormData = {
     allow_partial_contributions: boolean;
     late_penalty_enabled: boolean;
     late_penalty_fixed_amount: string;
+    late_penalty_daily_rate: string;
     late_penalty_grace_days: string;
     terms_and_conditions: string;
 };
@@ -47,6 +52,10 @@ export default function CreateGroup() {
         max_members: '20',
         contribution_amount: '',
         contribution_frequency: 'monthly',
+        round_length_days: '',
+        share_based: false,
+        min_share_units: '0.25',
+        max_share_units: '5',
         expected_members: '20',
         membership_mode: 'approval_required',
         // Confirmed: initial deposits are accumulated and retained by the group.
@@ -62,6 +71,7 @@ export default function CreateGroup() {
         // D-07 default: penalties enabled
         late_penalty_enabled: true,
         late_penalty_fixed_amount: '0',
+        late_penalty_daily_rate: '0',
         late_penalty_grace_days: '3',
         terms_and_conditions: '',
     });
@@ -88,7 +98,7 @@ export default function CreateGroup() {
                 <PageHeader
                     eyebrow="Equb Groups"
                     title="Create New Equb Group"
-                    description="Configure the group's rules. Financial policies can be updated until the group is activated."
+                    description="Set up your Equb group and its rules. The group activates automatically so members can join and contribute."
                     icon={CircleDot}
                     backHref="/groups"
                     backLabel="Equb Groups"
@@ -156,7 +166,7 @@ export default function CreateGroup() {
                                     onChange={(e) =>
                                         setData('visibility', e.target.value)
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <option value="public">
                                         Public — listed on Discover Groups
@@ -173,34 +183,6 @@ export default function CreateGroup() {
                                         {errors.visibility}
                                     </p>
                                 )}
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <Label htmlFor="membership_mode">
-                                    Membership Admission
-                                </Label>
-                                <select
-                                    id="membership_mode"
-                                    value={data.membership_mode}
-                                    onChange={(e) =>
-                                        setData(
-                                            'membership_mode',
-                                            e.target.value,
-                                        )
-                                    }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
-                                >
-                                    <option value="approval_required">
-                                        Organizer approval required
-                                    </option>
-                                    <option value="auto_admit">
-                                        Automatic admission
-                                    </option>
-                                </select>
-                                <p className="text-xs text-muted-foreground">
-                                    A unique invite code is generated
-                                    automatically for private sharing.
-                                </p>
                             </div>
 
                             <div className="space-y-1.5">
@@ -282,11 +264,14 @@ export default function CreateGroup() {
                                             e.target.value,
                                         )
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
                                     <option value="daily">Daily (በየቀኑ)</option>
                                     <option value="weekly">
                                         Weekly (በሳምንት)
+                                    </option>
+                                    <option value="fifteen_days">
+                                        Every 15 days (በየ15 ቀኑ)
                                     </option>
                                     <option value="biweekly">
                                         Bi-Weekly (በሁለት ሳምንት)
@@ -295,6 +280,100 @@ export default function CreateGroup() {
                                         Monthly (በወር)
                                     </option>
                                 </select>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="round_length_days">
+                                    Round length (days)
+                                </Label>
+                                <Input
+                                    id="round_length_days"
+                                    type="number"
+                                    min={1}
+                                    max={90}
+                                    placeholder="Use frequency preset"
+                                    value={data.round_length_days}
+                                    onChange={(e) =>
+                                        setData(
+                                            'round_length_days',
+                                            e.target.value,
+                                        )
+                                    }
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Leave blank to follow the frequency. Set 15
+                                    for Abren Enedeg style rounds.
+                                </p>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label>Share model</Label>
+                                <label
+                                    htmlFor="share_based"
+                                    className="flex cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                >
+                                    <input
+                                        id="share_based"
+                                        type="checkbox"
+                                        checked={data.share_based}
+                                        onChange={(e) =>
+                                            setData(
+                                                'share_based',
+                                                e.target.checked,
+                                            )
+                                        }
+                                        className="size-4 rounded border"
+                                    />
+                                    Members may buy fractional shares
+                                </label>
+                                {data.share_based && (
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="min_share_units">
+                                                Minimum shares
+                                            </Label>
+                                            <Input
+                                                id="min_share_units"
+                                                type="number"
+                                                min={0.25}
+                                                step={0.25}
+                                                value={data.min_share_units}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'min_share_units',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                className="font-mono"
+                                            />
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="max_share_units">
+                                                Maximum shares
+                                            </Label>
+                                            <Input
+                                                id="max_share_units"
+                                                type="number"
+                                                min={0.25}
+                                                step={0.25}
+                                                value={data.max_share_units}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'max_share_units',
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                className="font-mono"
+                                            />
+                                        </div>
+                                        <p className="text-xs text-muted-foreground sm:col-span-2">
+                                            The amount above is the value of one
+                                            full share. A member&apos;s round
+                                            payment and payout both scale with
+                                            their shares.
+                                        </p>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="space-y-1.5">
@@ -328,13 +407,13 @@ export default function CreateGroup() {
                                             e.target.value,
                                         )
                                     }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                                    className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
-                                    <option value="predetermined">
-                                        Predetermined Fixed Order
-                                    </option>
                                     <option value="lottery">
                                         Lottery Draw (ዕጣ)
+                                    </option>
+                                    <option value="predetermined">
+                                        Predetermined Fixed Order
                                     </option>
                                     <option value="committee">
                                         Committee Selection
@@ -347,18 +426,9 @@ export default function CreateGroup() {
                     {/* Initial Deposit Rounds */}
                     <Card className="lg:col-span-2">
                         <CardHeader>
-                            <CardTitle>Initial Deposit Rounds</CardTitle>
+                            <CardTitle>Initial Deposit (Optional)</CardTitle>
                             <CardDescription>
-                                Members pay initial deposits before regular Equb
-                                rotation begins.
-                                <strong className="mt-1 block text-foreground">
-                                    Initial deposits are accumulated and
-                                    retained by the group. They are kept
-                                    separate from regular contributions and
-                                    payout funds. The eventual distribution or
-                                    refund policy is still pending business
-                                    confirmation.
-                                </strong>
+                                Optional deposit rounds before regular contributions begin. Set 0 to start immediately.
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -405,6 +475,38 @@ export default function CreateGroup() {
                                         />
                                     </div>
 
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="initial_deposit_treatment">
+                                            Deposit treatment
+                                        </Label>
+                                        <select
+                                            id="initial_deposit_treatment"
+                                            value={
+                                                data.initial_deposit_treatment
+                                            }
+                                            onChange={(e) =>
+                                                setData(
+                                                    'initial_deposit_treatment',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                        >
+                                            <option value="retained">
+                                                Retained by the group
+                                            </option>
+                                            <option value="reserve_fund">
+                                                Reserve fund
+                                            </option>
+                                            <option value="pooled_first_payout">
+                                                Pooled into first payout
+                                            </option>
+                                            <option value="refund_at_end">
+                                                Refunded at cycle end
+                                            </option>
+                                        </select>
+                                    </div>
+
                                     <div className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm sm:col-span-2 dark:border-blue-900 dark:bg-blue-950/30">
                                         <p className="font-medium">
                                             Retained Deposits
@@ -424,48 +526,18 @@ export default function CreateGroup() {
                         </CardContent>
                     </Card>
 
-                    {/* Payout Commencement */}
+                    {/* Schedule Start */}
                     <Card>
                         <CardHeader>
-                            <CardTitle>Payout Commencement</CardTitle>
+                            <CardTitle>Schedule</CardTitle>
                             <CardDescription>
-                                When regular Equb payouts start
+                                Optional start date for the first round
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="grid gap-4">
                             <div className="space-y-1.5">
-                                <Label htmlFor="payout_commencement_rule">
-                                    Commencement Trigger
-                                </Label>
-                                <select
-                                    id="payout_commencement_rule"
-                                    value={data.payout_commencement_rule}
-                                    onChange={(e) =>
-                                        setData(
-                                            'payout_commencement_rule',
-                                            e.target.value,
-                                        )
-                                    }
-                                    className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
-                                >
-                                    <option value="deposit_completion_and_date">
-                                        Deposits + Date + Approval (Recommended)
-                                    </option>
-                                    <option value="deposit_completion_only">
-                                        Deposit Completion Only
-                                    </option>
-                                    <option value="scheduled_date_only">
-                                        Scheduled Date Only
-                                    </option>
-                                    <option value="manual_admin_approval">
-                                        Manual Admin Approval Only
-                                    </option>
-                                </select>
-                            </div>
-
-                            <div className="space-y-1.5">
                                 <Label htmlFor="payout_commencement_date">
-                                    Target Start Date
+                                    Start Date
                                 </Label>
                                 <Input
                                     id="payout_commencement_date"
@@ -523,6 +595,25 @@ export default function CreateGroup() {
                                             onChange={(e) =>
                                                 setData(
                                                     'late_penalty_fixed_amount',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div className="space-y-1.5">
+                                        <Label htmlFor="late_penalty_daily_rate">
+                                            Daily Penalty Rate (%)
+                                        </Label>
+                                        <Input
+                                            id="late_penalty_daily_rate"
+                                            type="number"
+                                            min={0}
+                                            max={100}
+                                            step="0.01"
+                                            value={data.late_penalty_daily_rate}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'late_penalty_daily_rate',
                                                     e.target.value,
                                                 )
                                             }

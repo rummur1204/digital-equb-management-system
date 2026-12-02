@@ -3,17 +3,23 @@
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AgreementController;
+use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\ContributionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepositRoundController;
 use App\Http\Controllers\EqubGroupController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\GroupLifecycleController;
 use App\Http\Controllers\LotteryController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MembershipLifecycleController;
 use App\Http\Controllers\MembershipRequestController;
 use App\Http\Controllers\PayoutController;
 use App\Http\Controllers\PenaltyController;
+use App\Http\Controllers\RefundController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -29,7 +35,7 @@ Route::get('/', function () {
 Route::redirect('explore', '/groups');
 Route::get('explore/{group}', fn (string $group) => to_route('groups.show', $group));
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     // Member Management (Module 3)
@@ -49,6 +55,59 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('groups/{group}/activate', [EqubGroupController::class, 'activate'])
         ->middleware('group.permission:groups.activate')
         ->name('groups.activate');
+    Route::post('groups/{group}/schedule', [EqubGroupController::class, 'updateSchedule'])
+        ->middleware('group.permission:groups.update')
+        ->name('groups.schedule.update');
+
+    // Group lifecycle: pause/resume, closure, staff, invite codes
+    Route::post('groups/{group}/suspend', [GroupLifecycleController::class, 'suspend'])
+        ->middleware('group.permission:groups.update')
+        ->name('groups.suspend');
+    Route::post('groups/{group}/resume', [GroupLifecycleController::class, 'resume'])
+        ->middleware('group.permission:groups.update')
+        ->name('groups.resume');
+    Route::post('groups/{group}/close', [GroupLifecycleController::class, 'close'])
+        ->middleware('group.permission:groups.close')
+        ->name('groups.close');
+    Route::post('groups/{group}/staff', [GroupLifecycleController::class, 'assignStaff'])
+        ->middleware('group.permission:groups.assign_staff')
+        ->name('groups.staff.store');
+    Route::delete('groups/{group}/staff/{user}', [GroupLifecycleController::class, 'removeStaff'])
+        ->middleware('group.permission:groups.assign_staff')
+        ->name('groups.staff.destroy');
+    Route::post('groups/{group}/invite-code/rotate', [GroupLifecycleController::class, 'rotateInviteCode'])
+        ->middleware('group.permission:groups.update')
+        ->name('groups.invite-code.rotate');
+    Route::post('groups/{group}/invite-code/revoke', [GroupLifecycleController::class, 'revokeInviteCode'])
+        ->middleware('group.permission:groups.update')
+        ->name('groups.invite-code.revoke');
+
+    // Membership standing: suspend, reinstate and expire (never a withdrawal)
+    Route::post('groups/{group}/memberships/{membership}/suspend', [MembershipLifecycleController::class, 'suspend'])
+        ->middleware('group.permission:memberships.suspend')
+        ->name('groups.memberships.suspend');
+    Route::post('groups/{group}/memberships/{membership}/reinstate', [MembershipLifecycleController::class, 'reinstate'])
+        ->middleware('group.permission:memberships.suspend')
+        ->name('groups.memberships.reinstate');
+    Route::post('groups/{group}/memberships/{membership}/expire', [MembershipLifecycleController::class, 'expire'])
+        ->middleware('group.permission:memberships.suspend')
+        ->name('groups.memberships.expire');
+
+    // Published group agreements and member acceptance
+    Route::prefix('groups/{group}/agreements')->name('groups.agreements.')->group(function () {
+        Route::get('/', [AgreementController::class, 'index'])
+            ->middleware('group.permission:agreements.view')
+            ->name('index');
+        Route::post('/', [AgreementController::class, 'store'])
+            ->middleware('group.permission:agreements.manage')
+            ->name('store');
+        Route::post('/{agreement}/publish', [AgreementController::class, 'publish'])
+            ->middleware('group.permission:agreements.manage')
+            ->name('publish');
+        Route::post('/{agreement}/accept', [AgreementController::class, 'accept'])
+            ->middleware('group.permission:agreements.view')
+            ->name('accept');
+    });
 
     // Self-service membership: join requests, invite codes, approvals
     Route::post('groups/join-by-code', [MembershipRequestController::class, 'joinByCode'])
@@ -120,6 +179,27 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{penalty}/settle', [PenaltyController::class, 'settle'])->middleware('group.permission:penalties.assess')->name('settle');
     });
 
+    // Complaints and refunds (compensating ledger entries only)
+    Route::resource('complaints', ComplaintController::class)->only(['index', 'create', 'store', 'show']);
+    Route::post('complaints/{complaint}/assign', [ComplaintController::class, 'assign'])
+        ->middleware('permission:complaints.manage')
+        ->name('complaints.assign');
+    Route::post('complaints/{complaint}/resolve', [ComplaintController::class, 'resolve'])
+        ->middleware('permission:complaints.manage')
+        ->name('complaints.resolve');
+    Route::post('complaints/{complaint}/reject', [ComplaintController::class, 'reject'])
+        ->middleware('permission:complaints.manage')
+        ->name('complaints.reject');
+
+    Route::prefix('refunds')->name('refunds.')->group(function () {
+        Route::get('/', [RefundController::class, 'index'])->middleware('permission:ledger.view')->name('index');
+        Route::get('/create', [RefundController::class, 'create'])->middleware('permission:refunds.process')->name('create');
+        Route::post('/', [RefundController::class, 'store'])->middleware('permission:refunds.process')->name('store');
+        Route::get('/{refund}', [RefundController::class, 'show'])->middleware('permission:ledger.view')->name('show');
+        Route::post('/{refund}/approve', [RefundController::class, 'approve'])->middleware('permission:adjustments.approve')->name('approve');
+        Route::post('/{refund}/reject', [RefundController::class, 'reject'])->middleware('permission:adjustments.approve')->name('reject');
+        Route::post('/{refund}/process', [RefundController::class, 'process'])->middleware('permission:refunds.process')->name('process');
+    });
 });
 
 // One public catalogue/detail surface for discovery and group management.
@@ -186,6 +266,10 @@ Route::middleware(['auth', 'verified'])
             ->middleware('permission:roles.view')
             ->name('roles.index');
 
+        Route::post('roles', [RoleController::class, 'store'])
+            ->middleware('permission:permissions.manage')
+            ->name('roles.store');
+
         Route::get('roles/{role}/edit', [RoleController::class, 'edit'])
             ->middleware('permission:roles.view')
             ->name('roles.edit');
@@ -205,6 +289,14 @@ Route::middleware(['auth', 'verified'])
         Route::get('audit/{auditLog}', [AuditLogController::class, 'show'])
             ->middleware('permission:audit.view')
             ->name('audit.show');
+
+        Route::get('settings', [SettingController::class, 'index'])
+            ->middleware('permission:settings.view')
+            ->name('settings.index');
+
+        Route::put('settings', [SettingController::class, 'update'])
+            ->middleware(['permission:settings.update', 'password.confirm'])
+            ->name('settings.update');
     });
 
 require __DIR__.'/settings.php';

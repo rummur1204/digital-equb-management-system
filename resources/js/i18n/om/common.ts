@@ -37,4 +37,11 @@ export const common = {
     downloadReceipt: 'Nagahee Buufadhu',
     refresh: 'Haaromsi',
     empty: 'Galmeen hin argamne',
+    selectLanguage: 'Afaan Filadhu',
+    backToHome: 'Gara fuula duraatti deebi’i',
+    skipToContent: 'Gara qabiyyeetti darbi',
+    toggleTheme: 'Halluu fuulaa jijjiiri',
+    optional: 'Dirqama miti',
+    digitalEqubPlatform: 'Sirna Iqubii Dijitaalaa',
+    digitalEqubSystem: 'Sirna Bulchiinsa Iqubii Dijitaalaa',
 };

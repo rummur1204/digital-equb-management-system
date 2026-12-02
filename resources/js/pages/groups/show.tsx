@@ -1,20 +1,19 @@
-﻿import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps, useForm } from '@inertiajs/react';
 import {
     CircleDot,
     Coins,
     Edit3,
-    Hash,
     MapPin,
     RotateCw,
     ShieldCheck,
-    Sparkles,
     UserPlus,
     Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DataTable } from '@/components/data-table';
+import { MembershipActions } from '@/components/group-management-panels';
 import { EmptyState } from '@/components/empty-state';
 import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
@@ -64,6 +63,16 @@ type Props = {
     canJoin: boolean;
 };
 
+function getShareOptions(min = 0.25, max = 5, step = 0.25): string[] {
+    const minVal = Math.max(0.25, Number(min) || 0.25);
+    const maxVal = Math.max(minVal, Number(max) || 5);
+    const options: string[] = [];
+    for (let s = minVal; s <= maxVal + 0.0001; s += step) {
+        options.push(Number(s.toFixed(2)).toString());
+    }
+    return options;
+}
+
 function EnrollDialog({
     group,
     availableMembers,
@@ -72,11 +81,25 @@ function EnrollDialog({
     availableMembers: SimpleMember[];
 }) {
     const [open, setOpen] = useState(false);
+    const shareBased = group.active_rule?.share_based ?? false;
+    const minShares = Number(group.active_rule?.min_share_units ?? 0.25);
+    const maxShares = Number(group.active_rule?.max_share_units ?? 5);
+    const defaultShareUnits =
+        minShares <= 1 && maxShares >= 1 ? '1' : String(minShares);
+
     const { data, setData, post, processing, errors, reset } = useForm({
         member_profile_id: '',
         role: 'member',
         payout_order_number: '1',
+        share_units: defaultShareUnits,
     });
+
+    const fullShareAmount = Number(group.active_rule?.contribution_amount ?? 0);
+    const selectedShareUnits = Number(data.share_units || 0);
+    const shareOptions = useMemo(
+        () => getShareOptions(minShares, maxShares),
+        [minShares, maxShares],
+    );
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
@@ -93,7 +116,7 @@ function EnrollDialog({
             <DialogTrigger asChild>
                 <Button
                     size="sm"
-                    className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-700"
+                    className="bg-brand-600 text-white shadow-none hover:bg-brand-700"
                 >
                     <UserPlus className="size-4" />
                     Enroll member
@@ -120,16 +143,16 @@ function EnrollDialog({
                             onChange={(e) =>
                                 setData('member_profile_id', e.target.value)
                             }
-                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             required
                         >
                             <option value="">
-                                Choose member from central registryâ€¦
+                                Choose member from central registry...
                             </option>
                             {availableMembers.map((m) => (
                                 <option key={m.id} value={m.id}>
                                     {m.first_name} {m.middle_name} (
-                                    {m.member_number}) â€” {m.phone}
+                                    {m.member_number}) -- {m.phone}
                                 </option>
                             ))}
                         </select>
@@ -146,7 +169,7 @@ function EnrollDialog({
                             id="role"
                             value={data.role}
                             onChange={(e) => setData('role', e.target.value)}
-                            className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         >
                             <option value="member">
                                 Regular member (áŠ á‰£áˆ)
@@ -162,6 +185,44 @@ function EnrollDialog({
                             </option>
                         </select>
                     </div>
+
+                    {shareBased && (
+                        <div className="space-y-1.5">
+                            <Label htmlFor="share_units">Shares</Label>
+                            <select
+                                id="share_units"
+                                value={data.share_units}
+                                onChange={(e) =>
+                                    setData('share_units', e.target.value)
+                                }
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            >
+                                {shareOptions.map((value) => (
+                                    <option key={value} value={value}>
+                                        {value} share
+                                        {value === '1' ? '' : 's'} —{' '}
+                                        {formatEtb(
+                                            fullShareAmount * Number(value),
+                                        )}
+                                    </option>
+                                ))}
+                            </select>
+                            <p className="text-xs text-muted-foreground">
+                                Each share is {formatEtb(fullShareAmount)} per
+                                round. The member pays{' '}
+                                {formatEtb(
+                                    fullShareAmount * selectedShareUnits,
+                                )}{' '}
+                                per round and their lottery chance grows with
+                                their shares.
+                            </p>
+                            {errors.share_units && (
+                                <p className="text-xs text-destructive">
+                                    {errors.share_units}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     {group.active_rule?.rotation_method === 'predetermined' &&
                         data.role === 'member' && (
@@ -215,7 +276,7 @@ function EnrollDialog({
                             className="bg-brand-600 text-white hover:bg-brand-700"
                             disabled={processing}
                         >
-                            {processing ? 'Enrollingâ€¦' : 'Enroll in circle'}
+                            {processing ? 'Enrolling...' : 'Enroll in circle'}
                         </Button>
                     </div>
                 </form>
@@ -225,12 +286,19 @@ function EnrollDialog({
 }
 
 function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const rule = group.active_rule;
 
-    const { data, setData, post, processing, errors } = useForm({
+    const { data, setData, post, processing, errors, reset } = useForm({
         contribution_amount: rule ? String(rule.contribution_amount) : '1000',
         contribution_frequency: rule ? rule.contribution_frequency : 'monthly',
+        round_length_days: rule?.round_length_days
+            ? String(rule.round_length_days)
+            : '',
+        share_based: rule ? rule.share_based : false,
+        min_share_units: rule ? String(rule.min_share_units) : '0.25',
+        max_share_units: rule ? String(rule.max_share_units) : '5',
         expected_members: rule
             ? String(rule.expected_members)
             : String(group.max_members),
@@ -265,7 +333,10 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
     const submit = (e: FormEvent) => {
         e.preventDefault();
         post(`/groups/${group.id}/rules`, {
-            onSuccess: () => setOpen(false),
+            onSuccess: () => {
+                setOpen(false);
+                reset();
+            },
         });
     };
 
@@ -281,13 +352,12 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
             <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2 text-base">
-                        <Edit3 className="size-4 text-emerald-600" />
-                        Configure financial rules â€” {group.name}
+                        <Edit3 className="size-4 text-brand-600" />
+                        Configure financial rules — {group.name}
                     </DialogTitle>
                     <DialogDescription>
-                        Financial rules are versioned. Saving creates version{' '}
-                        {(rule?.version ?? 0) + 1} with an immutable audit
-                        record.
+                        Changes apply immediately as the new active version. No
+                        approval step is required.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -331,10 +401,13 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                                             .value as typeof data.contribution_frequency,
                                     )
                                 }
-                                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             >
                                 <option value="monthly">
                                     Monthly (á‰ á‹ˆáˆ­)
+                                </option>
+                                <option value="fifteen_days">
+                                    Every 15 days (á‰ á‹¨15 á‰€áŠ‘)
                                 </option>
                                 <option value="biweekly">
                                     Bi-weekly (á‰ áˆáˆˆá‰µ áˆ³áˆáŠ•á‰µ)
@@ -348,6 +421,96 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                             </select>
                         </div>
                     </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                            <Label htmlFor="cfr-round-days">
+                                Round length (days)
+                            </Label>
+                            <Input
+                                id="cfr-round-days"
+                                type="number"
+                                min={1}
+                                max={90}
+                                placeholder="15"
+                                value={data.round_length_days}
+                                onChange={(e) =>
+                                    setData('round_length_days', e.target.value)
+                                }
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                Leave blank to use the frequency preset. Set 15
+                                for Abren Enedeg style rounds.
+                            </p>
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="cfr-share-based">
+                                Share-based contributions
+                            </Label>
+                            <label
+                                htmlFor="cfr-share-based"
+                                className="flex h-10 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 text-sm"
+                            >
+                                <input
+                                    id="cfr-share-based"
+                                    type="checkbox"
+                                    checked={data.share_based}
+                                    onChange={(e) =>
+                                        setData('share_based', e.target.checked)
+                                    }
+                                />
+                                Members may buy 0.25–5 shares
+                            </label>
+                        </div>
+                    </div>
+
+                    {data.share_based && (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                            <div className="space-y-1.5">
+                                <Label htmlFor="cfr-min-shares">
+                                    Minimum shares per member
+                                </Label>
+                                <Input
+                                    id="cfr-min-shares"
+                                    type="number"
+                                    min={0.25}
+                                    step={0.25}
+                                    value={data.min_share_units}
+                                    onChange={(e) =>
+                                        setData(
+                                            'min_share_units',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="font-mono"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="cfr-max-shares">
+                                    Maximum shares per member
+                                </Label>
+                                <Input
+                                    id="cfr-max-shares"
+                                    type="number"
+                                    min={0.25}
+                                    step={0.25}
+                                    value={data.max_share_units}
+                                    onChange={(e) =>
+                                        setData(
+                                            'max_share_units',
+                                            e.target.value,
+                                        )
+                                    }
+                                    className="font-mono"
+                                />
+                            </div>
+                            <p className="text-xs text-muted-foreground sm:col-span-2">
+                                The contribution amount above is the value of
+                                one full share. Each member’s round payment is
+                                their shares × that amount.
+                            </p>
+                        </div>
+                    )}
 
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5">
@@ -402,7 +565,7 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                                             .value as typeof data.rotation_method,
                                     )
                                 }
-                                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-none outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                             >
                                 <option value="predetermined">
                                     Predetermined fixed order
@@ -443,7 +606,7 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                             size="sm"
                             onClick={() => setOpen(false)}
                         >
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             type="submit"
@@ -451,9 +614,7 @@ function ConfigureRulesDialog({ group }: { group: EqubGroup }) {
                             className="bg-brand-600 text-white hover:bg-brand-700"
                             disabled={processing}
                         >
-                            {processing
-                                ? 'Savingâ€¦'
-                                : 'Save new rules version'}
+                            {processing ? t('common.loading') : 'Save rules'}
                         </Button>
                     </div>
                 </form>
@@ -483,7 +644,7 @@ function JoinRequestsPanel({ group }: { group: EqubGroup }) {
     }
 
     return (
-        <Card className="rounded-2xl border border-emerald-500/30 shadow-xs">
+        <Card className="rounded-2xl border border-emerald-500/30 shadow-none">
             <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div>
                     <CardTitle className="flex items-center gap-2 text-base">
@@ -517,7 +678,7 @@ function JoinRequestsPanel({ group }: { group: EqubGroup }) {
                                 </p>
                                 {r.notes && (
                                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                                        â€œ{r.notes}â€
+                                        "{r.notes}â€
                                     </p>
                                 )}
                             </div>
@@ -578,60 +739,62 @@ export default function ShowGroup({
     const memberships = group.memberships ?? [];
     const activeCount = group.active_memberships_count ?? 0;
     const isFull = activeCount >= group.max_members;
+    const totalShareUnits = memberships.reduce(
+        (sum, membership) => sum + Number(membership.share_units ?? 1),
+        0,
+    );
     const pot = rule
-        ? Number(rule.contribution_amount) * rule.expected_members
+        ? Number(rule.contribution_amount) *
+          (rule.share_based
+              ? totalShareUnits || rule.expected_members
+              : rule.expected_members)
         : null;
     const [joining, setJoining] = useState(false);
+    const [joinError, setJoinError] = useState<string | null>(null);
+    const baseContribution = Number(rule?.contribution_amount ?? 0);
+    const [preferredAmount, setPreferredAmount] = useState(
+        baseContribution > 0 ? String(baseContribution) : '1000',
+    );
+    const [schedulePref, setSchedulePref] = useState('');
 
     function requestToJoin() {
+        setJoinError(null);
         setJoining(true);
         router.post(
             `/groups/${group.id}/join`,
-            {},
+            {
+                preferred_contribution_amount: preferredAmount,
+                schedule_preference: schedulePref || undefined,
+            },
             {
                 preserveScroll: true,
+                onError: (errors) => {
+                    const message = errors.group ?? errors.preferred_contribution_amount ?? errors.message;
+                    setJoinError(
+                        typeof message === 'string'
+                            ? message
+                            : 'Unable to join this group. Please try again.',
+                    );
+                },
                 onFinish: () => setJoining(false),
             },
         );
     }
 
-    const activateGroup = () => {
-        router.post(`/groups/${group.id}/activate`);
-    };
-
     const ruleRows: Array<[string, ReactNode]> = rule
         ? [
-              ['Contribution amount', formatEtb(rule.contribution_amount)],
-              ['Frequency', rule.contribution_frequency],
-              ['Expected members', `${rule.expected_members} members`],
-              ['Deposit rounds', `${rule.initial_deposit_rounds} rounds`],
               [
-                  'Deposit per round',
-                  rule.initial_deposit_rounds > 0
-                      ? formatEtb(rule.initial_deposit_amount)
-                      : 'Not applicable',
-              ],
-              ['Deposit treatment', 'Retained by the group'],
-              [
-                  'Commencement condition',
-                  rule.payout_commencement_rule.replace(/_/g, ' '),
+                  'Contribution flexibility',
+                  'Any preferred amount per round (partial, full, or multiple)',
               ],
               [
-                  'Commencement date',
-                  rule.payout_commencement_date ??
-                      'Immediate after deposit completion',
-              ],
-              ['Rotation mechanism', rule.rotation_method],
-              [
-                  'Partial contributions',
-                  rule.allow_partial_contributions
-                      ? 'Permitted'
-                      : 'Exact full payments only',
+                  'Lottery priority',
+                  'Full contributors first; 1/4 & 1/2 receive Equb at the end',
               ],
               [
                   'Late payment penalty',
                   rule.late_penalty_enabled
-                      ? `Enabled Â· ${rule.late_penalty_grace_days} day grace`
+                      ? `Enabled · ${rule.late_penalty_grace_days} day grace`
                       : 'Disabled',
               ],
           ]
@@ -640,7 +803,9 @@ export default function ShowGroup({
     setLayoutProps({
         breadcrumbs: [
             {
-                title: canManage ? t('nav.equbGroups') : t('explore.title'),
+                title: canManage
+                    ? t('nav.equbGroups')
+                    : t('groups.discovery.title'),
                 href: '/groups',
             },
             { title: group.name, href: `/groups/${group.id}` },
@@ -649,7 +814,7 @@ export default function ShowGroup({
 
     return (
         <>
-            <Head title={`${group.name} â€” ${t('groups.circleDetail')}`} />
+            <Head title={`${group.name} -- ${t('groups.circleDetail')}`} />
 
             <PageContainer>
                 <PageHeader
@@ -680,23 +845,13 @@ export default function ShowGroup({
                     icon={CircleDot}
                     backHref="/groups"
                     backLabel={
-                        canManage ? t('nav.equbGroups') : t('explore.title')
+                        canManage
+                            ? t('nav.equbGroups')
+                            : t('groups.discovery.title')
                     }
                     actions={
                         <>
                             <StatusBadge status={group.status} showDot />
-                            {rule && (
-                                <Badge
-                                    variant="outline"
-                                    className="font-mono text-[11px]"
-                                >
-                                    {t('groups.ruleVersion')} {rule.version}
-                                </Badge>
-                            )}
-
-                            {canGroup('rules.configure') && (
-                                <ConfigureRulesDialog group={group} />
-                            )}
                             {canGroup('memberships.approve') &&
                                 group.status !== 'completed' &&
                                 group.status !== 'cancelled' && (
@@ -705,42 +860,13 @@ export default function ShowGroup({
                                         availableMembers={availableMembers}
                                     />
                                 )}
-                            {canGroup('groups.activate') &&
-                                group.status === 'draft' && (
-                                    <ConfirmDialog
-                                        title={t('groups.activateGroup')}
-                                        description={`This will formally activate "${group.name}". Once activated, rotating contribution cycles and deposit rounds can begin.`}
-                                        onConfirm={activateGroup}
-                                        trigger={
-                                            <Button
-                                                size="sm"
-                                                className="bg-brand-600 text-white hover:bg-brand-700"
-                                            >
-                                                {t('groups.activateGroup')}
-                                            </Button>
-                                        }
-                                        destructive={false}
-                                        confirmLabel={t('common.confirm')}
-                                    />
-                                )}
 
                             {!canManage && !isAuthenticated && (
-                                <>
-                                    <Button asChild size="sm" variant="outline">
-                                        <Link href="/login">
-                                            Log in to join
-                                        </Link>
-                                    </Button>
-                                    <Button
-                                        asChild
-                                        size="sm"
-                                        className="bg-brand-600 text-white hover:bg-brand-700"
-                                    >
-                                        <Link href="/register">
-                                            Create account
-                                        </Link>
-                                    </Button>
-                                </>
+                                <Button asChild size="sm">
+                                    <Link href="/register">
+                                        Register to join
+                                    </Link>
+                                </Button>
                             )}
 
                             {!canManage && isAuthenticated && (
@@ -766,21 +892,85 @@ export default function ShowGroup({
                                         </Button>
                                     )}
                                     {!myMembershipStatus && (
-                                        <Button
-                                            size="sm"
-                                            onClick={requestToJoin}
-                                            disabled={joining || !canJoin}
-                                            className="bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 disabled:bg-muted disabled:text-muted-foreground"
-                                        >
-                                            <UserPlus className="size-4" />
-                                            {canJoin
-                                                ? joining
-                                                    ? 'Requesting…'
-                                                    : t('explore.joinGroup')
-                                                : isFull
-                                                  ? 'Group full'
-                                                  : 'Unavailable'}
-                                        </Button>
+                                        <div className="space-y-2.5 rounded-xl border border-border/70 bg-card p-3">
+                                            <div className="space-y-1">
+                                                <Label
+                                                    htmlFor="join-preferred-amt"
+                                                    className="text-xs"
+                                                >
+                                                    Preferred contribution / round (ETB)
+                                                </Label>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {baseContribution > 0 &&
+                                                        [
+                                                            { label: '1/4', val: baseContribution * 0.25 },
+                                                            { label: '1/2', val: baseContribution * 0.5 },
+                                                            { label: 'Full', val: baseContribution },
+                                                            { label: '2x', val: baseContribution * 2 },
+                                                        ].map((preset) => (
+                                                            <Button
+                                                                key={preset.label}
+                                                                type="button"
+                                                                size="sm"
+                                                                variant={
+                                                                    Number(preferredAmount) === preset.val
+                                                                        ? 'default'
+                                                                        : 'outline'
+                                                                }
+                                                                className="h-7 px-2 text-xs"
+                                                                onClick={() =>
+                                                                    setPreferredAmount(String(preset.val))
+                                                                }
+                                                            >
+                                                                {preset.label}
+                                                            </Button>
+                                                        ))}
+                                                </div>
+                                                <Input
+                                                    id="join-preferred-amt"
+                                                    type="number"
+                                                    min={1}
+                                                    step="0.01"
+                                                    value={preferredAmount}
+                                                    onChange={(e) =>
+                                                        setPreferredAmount(e.target.value)
+                                                    }
+                                                    className="h-9 font-mono text-sm"
+                                                />
+                                                <Input
+                                                    type="text"
+                                                    placeholder="Schedule preference (optional)"
+                                                    value={schedulePref}
+                                                    onChange={(e) =>
+                                                        setSchedulePref(e.target.value)
+                                                    }
+                                                    className="h-8 text-xs"
+                                                />
+                                            </div>
+                                            <Button
+                                                size="sm"
+                                                onClick={requestToJoin}
+                                                disabled={joining || !canJoin}
+                                                className="w-full bg-brand-600 text-white shadow-none hover:bg-brand-700 disabled:bg-muted disabled:text-muted-foreground"
+                                            >
+                                                <UserPlus className="size-4" />
+                                                {canJoin
+                                                    ? joining
+                                                        ? 'Joining…'
+                                                        : 'Join group'
+                                                    : isFull
+                                                      ? 'Group full'
+                                                      : 'Unavailable'}
+                                            </Button>
+                                            {joinError && (
+                                                <p
+                                                    className="text-xs text-destructive"
+                                                    role="alert"
+                                                >
+                                                    {joinError}
+                                                </p>
+                                            )}
+                                        </div>
                                     )}
                                 </>
                             )}
@@ -803,7 +993,7 @@ export default function ShowGroup({
                     <SummaryCard
                         label={t('groups.contributionAmount')}
                         value={
-                            rule ? formatEtb(rule.contribution_amount) : 'â€”'
+                            rule ? formatEtb(rule.contribution_amount) : '--'
                         }
                         hint={
                             rule
@@ -815,7 +1005,7 @@ export default function ShowGroup({
                     />
                     <SummaryCard
                         label={t('groups.depositRounds')}
-                        value={rule ? `${rule.initial_deposit_rounds}` : 'â€”'}
+                        value={rule ? `${rule.initial_deposit_rounds}` : '--'}
                         hint={
                             rule && rule.initial_deposit_rounds > 0
                                 ? `${formatEtb(rule.initial_deposit_amount)} per round`
@@ -829,7 +1019,7 @@ export default function ShowGroup({
                         value={
                             rule?.rotation_method === 'predetermined'
                                 ? 'Fixed order'
-                                : (rule?.rotation_method ?? 'â€”')
+                                : (rule?.rotation_method ?? '--')
                         }
                         hint={
                             pot !== null
@@ -841,9 +1031,9 @@ export default function ShowGroup({
                     />
                 </div>
 
-                <div className="grid gap-5 lg:grid-cols-3">
+                <div className="grid gap-5">
                     {rule ? (
-                        <Card className="rounded-2xl border border-border/70 shadow-xs lg:col-span-2">
+                        <Card className="rounded-2xl border border-border/70 shadow-none">
                             <CardHeader className="flex flex-row items-start justify-between gap-3">
                                 <div>
                                     <CardTitle className="text-base font-semibold">
@@ -874,7 +1064,7 @@ export default function ShowGroup({
                             </CardContent>
                         </Card>
                     ) : (
-                        <Card className="rounded-2xl border border-border/70 shadow-xs lg:col-span-2">
+                        <Card className="rounded-2xl border border-border/70 shadow-none">
                             <CardContent className="py-4">
                                 <EmptyState
                                     title="No active rules"
@@ -883,84 +1073,10 @@ export default function ShowGroup({
                             </CardContent>
                         </Card>
                     )}
-
-                    <Card className="rounded-2xl border border-border/70 shadow-xs">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                                <Sparkles className="size-4 text-emerald-600" />
-                                Circle Overview
-                            </CardTitle>
-                            <CardDescription>
-                                Status, member capacity and cycle summary
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div>
-                                <div className="mb-1.5 flex items-center justify-between text-xs">
-                                    <span className="font-medium text-muted-foreground">
-                                        Member Capacity
-                                    </span>
-                                    <span className="font-semibold text-foreground">
-                                        {activeCount} / {group.max_members}
-                                    </span>
-                                </div>
-                                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                                    <div
-                                        className="h-full rounded-full bg-emerald-500 transition-all"
-                                        style={{
-                                            width: `${Math.min(
-                                                100,
-                                                (activeCount /
-                                                    group.max_members) *
-                                                    100,
-                                            )}%`,
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                            <div className="space-y-2.5 rounded-xl border border-border/60 bg-muted/20 p-3.5 text-xs">
-                                {canManage && group.invite_code && (
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="text-muted-foreground">
-                                            Invite Code
-                                        </span>
-                                        <span className="inline-flex items-center gap-1.5 font-mono font-semibold text-foreground">
-                                            <Hash className="size-3 text-emerald-600" />
-                                            {group.invite_code}
-                                        </span>
-                                    </div>
-                                )}
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">
-                                        Cycle Pot Size
-                                    </span>
-                                    <span className="font-mono font-semibold text-foreground">
-                                        {pot !== null ? formatEtb(pot) : 'â€”'}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">
-                                        Payout Schedule
-                                    </span>
-                                    <span className="font-medium text-foreground capitalize">
-                                        {rule?.contribution_frequency ?? 'â€”'}
-                                    </span>
-                                </div>
-                                <div className="flex justify-between">
-                                    <span className="text-muted-foreground">
-                                        Rotation Method
-                                    </span>
-                                    <span className="font-medium text-foreground capitalize">
-                                        {rule?.rotation_method ?? 'â€”'}
-                                    </span>
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
                 </div>
 
                 {canManage && (
-                    <Card className="rounded-2xl border border-border/70 shadow-xs">
+                    <Card className="rounded-2xl border border-border/70 shadow-none">
                         <CardHeader className="flex flex-row items-start justify-between gap-3">
                             <div>
                                 <CardTitle className="text-base">
@@ -991,10 +1107,10 @@ export default function ShowGroup({
                                             <div>
                                                 <div className="text-sm font-semibold">
                                                     {m.member_profile
-                                                        ?.full_name ?? 'â€”'}
+                                                        ?.full_name ?? '--'}
                                                 </div>
                                                 <div className="font-mono text-xs text-muted-foreground">
-                                                    {m.membership_number} Â·{' '}
+                                                    {m.membership_number} ·{' '}
                                                     {m.member_profile?.phone}
                                                 </div>
                                             </div>
@@ -1017,19 +1133,79 @@ export default function ShowGroup({
                                             </Badge>
                                         ),
                                     },
+                                    ...(rule?.share_based
+                                        ? [
+                                              {
+                                                  key: 'shares',
+                                                  header: 'Shares',
+                                                  mobileLabel: 'Shares',
+                                                  render: (
+                                                      m: EqubMembership,
+                                                  ) => (
+                                                      <div>
+                                                          <span className="font-mono text-sm font-semibold">
+                                                              {m.share_units}
+                                                          </span>
+                                                          <div className="text-[11px] text-muted-foreground">
+                                                              {formatEtb(
+                                                                  Number(
+                                                                      m.share_units,
+                                                                  ) *
+                                                                      Number(
+                                                                          rule.contribution_amount,
+                                                                      ),
+                                                              )}{' '}
+                                                              / round
+                                                          </div>
+                                                      </div>
+                                                  ),
+                                              },
+                                          ]
+                                        : []),
                                     {
                                         key: 'order',
                                         header: 'Payout order',
                                         mobileLabel: 'Payout order',
-                                        render: (m) => (
-                                            <span className="font-mono text-sm font-semibold">
-                                                {m.payout_order_number
-                                                    ? `#${m.payout_order_number}`
-                                                    : m.role === 'organizer'
-                                                      ? 'Organizer'
-                                                      : 'â€”'}
-                                            </span>
-                                        ),
+                                        render: (m) => {
+                                            if (canGroup('groups.update')) {
+                                                return (
+                                                    <input
+                                                        type="number"
+                                                        min={1}
+                                                        defaultValue={m.payout_order_number ?? ''}
+                                                        placeholder="--"
+                                                        aria-label={`Payout order for ${m.member_profile?.full_name ?? m.membership_number}`}
+                                                        className="h-8 w-20 rounded-md border border-input bg-background px-2 font-mono text-xs"
+                                                        onBlur={(e) => {
+                                                            const val = e.target.value.trim();
+                                                            const next = val === '' ? null : Number(val);
+                                                            if (next !== (m.payout_order_number ?? null)) {
+                                                                router.post(
+                                                                    `/groups/${group.id}/schedule`,
+                                                                    {
+                                                                        member_orders: [
+                                                                            {
+                                                                                membership_id: m.id,
+                                                                                payout_order_number: next,
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                    { preserveScroll: true },
+                                                                );
+                                                            }
+                                                        }}
+                                                    />
+                                                );
+                                            }
+
+                                            return (
+                                                <span className="font-mono text-sm font-semibold">
+                                                    {m.payout_order_number
+                                                        ? `#${m.payout_order_number}`
+                                                        : '--'}
+                                                </span>
+                                            );
+                                        },
                                     },
                                     {
                                         key: 'status',
@@ -1057,21 +1233,33 @@ export default function ShowGroup({
                                         header: '',
                                         className: 'text-right',
                                         cellClassName: 'text-right',
-                                        render: (m) =>
-                                            m.member_profile &&
-                                            canGroup('members.view') ? (
-                                                <Button
-                                                    asChild
-                                                    size="sm"
-                                                    variant="ghost"
-                                                >
-                                                    <Link
-                                                        href={`/members/${m.member_profile_id}`}
-                                                    >
-                                                        Profile
-                                                    </Link>
-                                                </Button>
-                                            ) : null,
+                                        render: (m) => (
+                                            <div className="flex flex-wrap items-center justify-end gap-1">
+                                                <MembershipActions
+                                                    group={group}
+                                                    membership={m}
+                                                    canManage={canGroup(
+                                                        'memberships.suspend',
+                                                    )}
+                                                />
+                                                {m.member_profile &&
+                                                    canGroup(
+                                                        'members.view',
+                                                    ) && (
+                                                        <Button
+                                                            asChild
+                                                            size="sm"
+                                                            variant="ghost"
+                                                        >
+                                                            <Link
+                                                                href={`/members/${m.member_profile_id}`}
+                                                            >
+                                                                Profile
+                                                            </Link>
+                                                        </Button>
+                                                    )}
+                                            </div>
+                                        ),
                                     },
                                 ]}
                             />

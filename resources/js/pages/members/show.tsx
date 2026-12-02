@@ -58,7 +58,7 @@ function GuarantorCard({
             <div className="flex items-center gap-2.5">
                 <span
                     className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
-                        guarantor.is_primary ? 'bg-emerald-600' : 'bg-slate-400'
+                        guarantor.is_primary ? 'bg-brand-600' : 'bg-slate-400'
                     }`}
                 >
                     {index}
@@ -69,7 +69,7 @@ function GuarantorCard({
                 {guarantor.is_primary && (
                     <Badge
                         variant="outline"
-                        className="shrink-0 border-emerald-500/40 bg-emerald-500/10 text-[10px] text-emerald-700 dark:text-emerald-400"
+                        className="shrink-0 border-brand-500/40 bg-brand-500/10 text-[10px] text-brand-700 dark:text-brand-400"
                     >
                         Primary
                     </Badge>
@@ -117,7 +117,7 @@ function IdentificationCard({
         <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
             <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-sm font-semibold capitalize">
-                    <IdCard className="size-4 text-emerald-600" />
+                    <IdCard className="size-4 text-brand-600" />
                     {identification.id_type.replace('_', ' ')}
                 </span>
                 {identification.is_primary && (
@@ -350,7 +350,7 @@ export default function ShowMember({ member }: Props) {
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2 text-base">
-                                    <UserCheck className="size-4 text-emerald-600" />
+                                    <UserCheck className="size-4 text-brand-600" />
                                     {t('members.guarantor')}
                                     <Badge
                                         variant="secondary"
@@ -380,7 +380,7 @@ export default function ShowMember({ member }: Props) {
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex items-center gap-2 text-base">
-                                    <IdCard className="size-4 text-blue-600" />
+                                    <IdCard className="size-4 text-brand-600" />
                                     {t('members.idDocument')}
                                     <Badge
                                         variant="secondary"
@@ -411,7 +411,7 @@ export default function ShowMember({ member }: Props) {
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base">
-                            <Users className="size-4 text-emerald-600" />
+                            <Users className="size-4 text-brand-600" />
                             {t('nav.equbGroups')}
                         </CardTitle>
                         <CardDescription>
@@ -429,7 +429,7 @@ export default function ShowMember({ member }: Props) {
                                 {memberships.map((membership) => (
                                     <div
                                         key={membership.id}
-                                        className="flex items-center justify-between gap-3 rounded-xl border border-border/60 p-3 transition-colors hover:border-emerald-500/40"
+                                        className="flex items-center justify-between gap-3 rounded-xl border border-border/60 p-3 transition-colors hover:border-brand-500/40"
                                     >
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-semibold">

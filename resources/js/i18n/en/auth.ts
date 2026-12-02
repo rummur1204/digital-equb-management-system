@@ -1,13 +1,145 @@
 export const auth = {
     loginTitle: 'Sign in to your account',
     loginSubtitle: 'Enter your email and password to access the Equb system',
+    loginHeadTitle: 'Log in — Digital Equb',
     email: 'Email address',
+    emailShort: 'Email',
+    emailPlaceholder: 'you@example.com',
     password: 'Password',
+    passwordPlaceholder: 'Password',
     rememberMe: 'Remember me',
     forgotPassword: 'Forgot password?',
-    signIn: 'Sign In',
+    signIn: 'Log in',
+    newMember: 'New member?',
+    registerToJoin: 'Register to join Equb groups',
     twoFactor: 'Two-Factor Authentication',
     securityNotice: 'Protected by role-based access control and audit logging',
     roles: 'Roles & Permissions',
     audit: 'System Audit Logs',
+
+    // Welcome & Public layout
+    welcomeLabel: 'DIGITAL EQUB MANAGEMENT',
+    welcomeHeadlinePart1: 'Contribute Together.',
+    welcomeHeadlinePart2: 'Grow Together.',
+    welcomeHeadline: 'Contribute Together, Grows Together.',
+    welcomeSubtitle:
+        'Manage deposits, contributions, draws and payouts in one calm workspace.',
+    browseGroups: 'Browse Groups',
+    goToDashboard: 'Go to dashboard',
+    registerAction: 'Register',
+    welcomeFooterNote:
+        'Self-registration available · Funds stay with the group',
+    featuresTitle: 'A better way to manage Equb.',
+    featureGroupTitle: 'Group Management',
+    featureGroupDesc: 'Discover and join Equb groups that match your needs.',
+    featureContributionTitle: 'Contribution Tracking',
+    featureContributionDesc:
+        'Monitor deposits, contributions, and payment status.',
+    featureDrawsTitle: 'Draws & Payouts',
+    featureDrawsDesc: 'Follow scheduled draws and track payout progress.',
+    trustSecure: 'Trusted & Secure',
+    trustCommunity: 'Community Focused',
+    trustGrowth: 'Financial Growth',
+    footerTagline:
+        'Bringing communities together through organized and transparent Equb management.',
+
+    // Register
+    registerTitle: 'Create your member account',
+    registerDescription:
+        'Register with your details and guarantor, then request to join an Equb group.',
+    registerHeadTitle: 'Register to join Equb groups',
+    personalDetails: 'Personal details',
+    firstName: 'First name',
+    middleName: 'Middle name',
+    middleNamePlaceholder: "Father's name",
+    lastName: 'Last name',
+    lastNamePlaceholder: "Grandfather's name",
+    phoneNumber: 'Phone number',
+    phonePlaceholder: '0912 345 678',
+    alternativePhone: 'Alternative phone',
+    dateOfBirth: 'Date of birth',
+    gender: 'Gender',
+    genderPreferNotToSay: 'Prefer not to say',
+    genderFemale: 'Female',
+    genderMale: 'Male',
+    genderOther: 'Other',
+    occupation: 'Occupation',
+    addressSection: 'Address',
+    city: 'City',
+    subcity: 'Sub-city',
+    woreda: 'Woreda',
+    houseNumber: 'House number',
+    identificationSection: 'Identification',
+    idType: 'ID type',
+    selectIdType: 'Select ID type',
+    idTypeNationalId: 'National Digital ID',
+    idTypeKebeleId: 'Kebele ID',
+    idTypePassport: 'Passport',
+    idTypeDriverLicense: 'Driver License',
+    idNumber: 'ID number',
+    issuingAuthority: 'Issuing authority',
+    primaryGuarantor: 'Primary guarantor',
+    primaryGuarantorDesc: 'A guarantor vouches for you when you join a group.',
+    relationship: 'Relationship',
+    relationshipPlaceholder: 'e.g. Relative',
+    address: 'Address',
+    addSecondGuarantor: 'Add a second guarantor (optional)',
+    accountSecurity: 'Account security',
+    createPasswordPlaceholder: 'Create a password',
+    confirmPassword: 'Confirm password',
+    repeatPasswordPlaceholder: 'Repeat password',
+    termsAgreement:
+        'I agree to the platform terms and to contribute honestly to any group I join.',
+    createAccount: 'Create account',
+    alreadyHaveAccount: 'Already have an account?',
+
+    // Forgot & Reset Password
+    forgotPasswordTitle: 'Forgot password',
+    forgotPasswordDescription:
+        'Enter your email to receive a password reset link',
+    emailResetLink: 'Email password reset link',
+    orReturnTo: 'Or, return to',
+    resetPasswordTitle: 'Set a new password',
+    resetPasswordDescription:
+        'Choose a strong password for your Digital Equb Management System account.',
+    resetPasswordHeadTitle: 'Reset password',
+    newPassword: 'New password',
+    newPasswordPlaceholder: 'Create a new password',
+    repeatNewPasswordPlaceholder: 'Repeat new password',
+    resetPasswordButton: 'Reset password',
+
+    // Confirm Password
+    confirmPasswordTitle: 'Confirm password',
+    confirmPasswordDescription:
+        'This is a secure area of the application. Please confirm your password before continuing.',
+    confirmPasswordPlaceholder: 'Enter your password',
+    confirmWithPasskey: 'Confirm with passkey',
+    confirming: 'Confirming...',
+    orConfirmWithPassword: 'Or confirm with password',
+
+    // Verify Email
+    verifyEmailTitle: 'Verify your email',
+    verifyEmailDescription:
+        'One quick step before you start using your account.',
+    verifyEmailHeadTitle: 'Verify email',
+    verifyEmailInstructions:
+        'Check your inbox for the verification link. Once verified, you can access your account and continue working in the system.',
+    verificationLinkSent:
+        'A new verification link has been sent to your email address.',
+    resendVerificationEmail: 'Resend verification email',
+    logOut: 'Log out',
+
+    // Two Factor Challenge
+    twoFactorHeadTitle: 'Two-factor authentication',
+    recoveryCodeTitle: 'Recovery code',
+    recoveryCodeDescription:
+        'Please confirm access to your account by entering one of your emergency recovery codes.',
+    loginUsingAuthCode: 'login using an authentication code',
+    authCodeTitle: 'Authentication code',
+    authCodeDescription:
+        'Enter the authentication code provided by your authenticator application.',
+    loginUsingRecoveryCode: 'login using a recovery code',
+    enterRecoveryCode: 'Enter recovery code',
+    continueButton: 'Continue',
+    orYouCan: 'or you can ',
 };

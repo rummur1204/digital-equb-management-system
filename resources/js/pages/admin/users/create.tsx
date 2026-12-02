@@ -1,5 +1,5 @@
 import { Head, Link, setLayoutProps, useForm } from '@inertiajs/react';
-import { ArrowLeft, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { PageContainer } from '@/components/page-container';
@@ -56,14 +56,8 @@ export default function CreateUser({ roles, canAssignSuperAdmin }: Props) {
                 <PageHeader
                     title="Invite user"
                     description="The account is created immediately, but the person receives a single-use link to set their own password. No password is ever emailed."
-                    actions={
-                        <Button asChild variant="outline">
-                            <Link href="/admin/users">
-                                <ArrowLeft />
-                                Back to users
-                            </Link>
-                        </Button>
-                    }
+                    backHref="/admin/users"
+                    backLabel="Back to users"
                 />
 
                 <form

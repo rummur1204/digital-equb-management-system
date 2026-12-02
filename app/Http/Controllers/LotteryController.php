@@ -41,6 +41,7 @@ class LotteryController extends Controller
             'draws' => $draws,
             'canCommence' => $commencementCheck['can_commence'],
             'commencementBlockedReasons' => $commencementCheck['reasons'],
+            'groupPermissions' => auth()->user()?->groupPermissionNames($group) ?? [],
         ]);
     }
 
@@ -67,15 +68,35 @@ class LotteryController extends Controller
         $existingDraws = $this->lotteryService->getDrawsForCycle($cycle);
         $nextSequence = $existingDraws->count() + 1;
 
+        $rule = $group->activeRule;
+        $shareBased = (bool) ($rule?->share_based ?? false);
+        $totalShareUnits = round((float) $eligibleMemberships->sum(
+            fn ($m) => $shareBased ? (float) $m->share_units : 1.0
+        ), 2);
+        $fullShareAmount = (float) ($rule?->contribution_amount ?? 0);
+        $poolAmount = round($fullShareAmount * $totalShareUnits, 2);
+
         return Inertia::render('groups/lottery/prepare', [
             'group' => $group->load('activeRule'),
             'cycle' => $cycle,
             'nextSequence' => $nextSequence,
+            'shareBased' => $shareBased,
+            'fullShareAmount' => $fullShareAmount,
+            'totalShareUnits' => $totalShareUnits,
+            'poolAmount' => $poolAmount,
             'eligibleMembers' => $eligibleMemberships->map(fn ($m) => [
                 'id' => $m->id,
                 'full_name' => $m->memberProfile?->full_name,
                 'membership_number' => $m->membership_number,
                 'role' => $m->role->value,
+                'share_units' => $shareBased ? (float) $m->share_units : 1.0,
+                'weight' => $shareBased ? (float) $m->share_units : 1.0,
+                'win_probability' => $poolAmount > 0 && $shareBased
+                    ? round(((float) $m->share_units / max(0.01, $totalShareUnits)) * 100, 2)
+                    : round(100 / max(1, $eligibleMemberships->count()), 2),
+                'payout_amount' => $shareBased
+                    ? round($fullShareAmount * (float) $m->share_units, 2)
+                    : $poolAmount,
             ])->values(),
             'existingDraws' => $existingDraws,
         ]);
@@ -113,7 +134,7 @@ class LotteryController extends Controller
                 notes: $validated['notes'] ?? null,
             );
 
-            $this->lotteryService->assignWinnerToPayout($draw, $request->user());
+            $payout = $this->lotteryService->assignWinnerToPayout($draw, $request->user());
 
             $winner = $draw->winningMembership;
             $winnerProfile = $winner?->memberProfile;
@@ -126,6 +147,8 @@ class LotteryController extends Controller
                 'winner_name' => $winnerProfile?->full_name,
                 'winner_membership_number' => $winner?->membership_number,
                 'winner_role' => $winner?->role?->value,
+                'winner_share_units' => (float) $payout->share_units,
+                'payout_amount' => (float) $payout->amount,
                 'eligible_count' => $draw->eligible_count,
             ]);
         } catch (ValidationException $e) {
@@ -168,7 +191,7 @@ class LotteryController extends Controller
                 excludeMembershipId: $validated['exclude_membership_id'],
             );
 
-            $this->lotteryService->assignWinnerToPayout($draw, $request->user());
+            $payout = $this->lotteryService->assignWinnerToPayout($draw, $request->user());
 
             $winner = $draw->winningMembership;
             $winnerProfile = $winner?->memberProfile;
@@ -181,6 +204,8 @@ class LotteryController extends Controller
                 'winner_name' => $winnerProfile?->full_name,
                 'winner_membership_number' => $winner?->membership_number,
                 'winner_role' => $winner?->role?->value,
+                'winner_share_units' => (float) $payout->share_units,
+                'payout_amount' => (float) $payout->amount,
                 'eligible_count' => $draw->eligible_count,
             ]);
         } catch (ValidationException $e) {

@@ -1,4 +1,4 @@
-﻿import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, router, setLayoutProps } from '@inertiajs/react';
 import {
     ArrowUpRight,
     CheckCircle2,
@@ -82,7 +82,7 @@ export default function PayoutsIndex({
 
     return (
         <>
-            <Head title={`${t('payouts.title')} â€” ${group.name}`} />
+            <Head title={`${t('payouts.title')} -- ${group.name}`} />
 
             <PageContainer>
                 <PageHeader
@@ -106,7 +106,7 @@ export default function PayoutsIndex({
 
                 {/* Commencement Gates Banner */}
                 {!canCommence ? (
-                    <div className="rounded-2xl border border-rose-500/20 bg-rose-50/50 p-4 dark:border-rose-900/40 dark:bg-rose-950/20">
+                    <div className="rounded-lg border border-rose-500/20 bg-rose-50/50 p-4 dark:border-rose-900/40 dark:bg-rose-950/20">
                         <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-rose-900 dark:text-rose-200">
                             <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
                             {t('payouts.commenceBlockedTitle')}
@@ -118,21 +118,9 @@ export default function PayoutsIndex({
                         </ul>
                     </div>
                 ) : (
-                    <div className="flex items-center justify-between rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 dark:border-emerald-500/30 dark:bg-emerald-950/20">
-                        <div className="flex items-center gap-2 text-sm font-semibold text-emerald-950 dark:text-emerald-100">
-                            <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
-                            {t('payouts.commencementCheck')}
-                        </div>
-                        {payouts.length === 0 && can('payouts.schedule') && (
-                            <Button
-                                size="sm"
-                                onClick={handleScheduleRotation}
-                                className="bg-brand-600 text-white hover:bg-brand-700"
-                            >
-                                <Play className="mr-1 h-3.5 w-3.5" />
-                                {t('payouts.generateSchedule')}
-                            </Button>
-                        )}
+                    <div className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/5 p-4 text-sm font-semibold text-emerald-950 dark:border-emerald-500/30 dark:bg-emerald-950/20 dark:text-emerald-100">
+                        <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                        {t('payouts.commencementCheck')}
                     </div>
                 )}
 
@@ -141,7 +129,6 @@ export default function PayoutsIndex({
                     <SummaryCard
                         label={t('payouts.potAmount')}
                         value={`${Number(potAmount).toLocaleString()} ETB`}
-                        hint={t('payouts.subtitle')}
                         icon={DollarSign}
                     />
                     <SummaryCard
@@ -153,7 +140,6 @@ export default function PayoutsIndex({
                     <SummaryCard
                         label={t('payouts.statusApproved')}
                         value={approvedCount}
-                        hint={t('payouts.makerCheckerNotice')}
                         icon={Wallet}
                     />
                     <SummaryCard
@@ -165,15 +151,10 @@ export default function PayoutsIndex({
                 </div>
 
                 {/* Payout Table */}
-                <Card className="w-full rounded-2xl border border-border/70 shadow-xs">
+                <Card className="w-full rounded-lg border border-border/70 shadow-none">
                     <CardHeader>
-                        <CardTitle className="flex items-center justify-between text-base">
-                            <span>
-                                {t('payouts.payoutsList')} ({payouts.length})
-                            </span>
-                            <span className="text-xs font-normal text-muted-foreground">
-                                {t('payouts.makerCheckerNotice')}
-                            </span>
+                        <CardTitle className="text-base">
+                            {t('payouts.payoutsList')} ({payouts.length})
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="p-0">
@@ -183,20 +164,6 @@ export default function PayoutsIndex({
                                 <p className="font-semibold">
                                     {t('common.empty')}
                                 </p>
-                                <p className="mb-4 text-sm text-muted-foreground">
-                                    {canCommence
-                                        ? t('payouts.commencementCheck')
-                                        : t('payouts.commenceBlockedTitle')}
-                                </p>
-                                {canCommence && can('payouts.schedule') && (
-                                    <Button
-                                        onClick={handleScheduleRotation}
-                                        className="bg-brand-600 text-white hover:bg-brand-700"
-                                    >
-                                        <Play className="mr-1.5 h-4 w-4" />
-                                        {t('payouts.generateSchedule')}
-                                    </Button>
-                                )}
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
@@ -225,22 +192,10 @@ export default function PayoutsIndex({
                                     </thead>
                                     <tbody className="divide-y">
                                         {payouts.map((payout) => {
-                                            const canRequest =
-                                                payout.status === 'scheduled' &&
-                                                can('payouts.request');
-                                            const canApprove =
-                                                payout.status ===
-                                                    'pending_approval' &&
-                                                payout.requested_by !==
-                                                    currentUserId &&
-                                                can('payouts.approve');
                                             const canDisburse =
-                                                payout.status === 'approved' &&
-                                                payout.approved_by !==
-                                                    currentUserId &&
-                                                can('payouts.disburse');
-                                            const canComplete =
-                                                payout.status === 'disbursed' &&
+                                                (payout.status === 'approved' ||
+                                                    payout.status === 'scheduled' ||
+                                                    payout.status === 'pending_approval') &&
                                                 can('payouts.disburse');
 
                                             return (
@@ -276,6 +231,18 @@ export default function PayoutsIndex({
                                                                     ?.membership_number
                                                             }
                                                         </div>
+                                                        {payout.payout_basis ===
+                                                            'share_proportional' && (
+                                                            <div className="text-[11px] text-muted-foreground">
+                                                                {
+                                                                    payout.share_units
+                                                                }{' '}
+                                                                of{' '}
+                                                                {payout.total_share_units_snapshot ??
+                                                                    '--'}{' '}
+                                                                shares
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td className="px-4 py-3 font-mono font-semibold text-emerald-600">
                                                         {Number(
@@ -286,7 +253,7 @@ export default function PayoutsIndex({
                                                     <td className="px-4 py-3 text-xs">
                                                         {payout.disbursed_on ??
                                                             payout.scheduled_on ??
-                                                            'â€”'}
+                                                            '--'}
                                                     </td>
                                                     <td className="px-4 py-3">
                                                         {payout.status ===
@@ -295,7 +262,7 @@ export default function PayoutsIndex({
                                                                 {t(
                                                                     'payouts.completed',
                                                                 )}{' '}
-                                                                âœ“
+                                                                
                                                             </Badge>
                                                         ) : payout.status ===
                                                           'disbursed' ? (
@@ -337,40 +304,6 @@ export default function PayoutsIndex({
                                                         )}
                                                     </td>
                                                     <td className="space-x-2 px-4 py-3 text-right">
-                                                        {canRequest && (
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                className="h-8 text-xs"
-                                                                onClick={() =>
-                                                                    handleRequestApproval(
-                                                                        payout.id,
-                                                                    )
-                                                                }
-                                                            >
-                                                                {t(
-                                                                    'payouts.requestApproval',
-                                                                )}
-                                                            </Button>
-                                                        )}
-
-                                                        {canApprove && (
-                                                            <Button
-                                                                size="sm"
-                                                                className="h-8 bg-blue-600 text-xs text-white hover:bg-blue-700"
-                                                                onClick={() =>
-                                                                    handleApprove(
-                                                                        payout.id,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                                                                {t(
-                                                                    'payouts.approvePayout',
-                                                                )}
-                                                            </Button>
-                                                        )}
-
                                                         {canDisburse && (
                                                             <Button
                                                                 size="sm"
@@ -384,24 +317,6 @@ export default function PayoutsIndex({
                                                                 <ArrowUpRight className="mr-1 h-3.5 w-3.5" />
                                                                 {t(
                                                                     'payouts.disburse',
-                                                                )}
-                                                            </Button>
-                                                        )}
-
-                                                        {canComplete && (
-                                                            <Button
-                                                                size="sm"
-                                                                variant="outline"
-                                                                className="h-8 text-xs"
-                                                                onClick={() =>
-                                                                    handleComplete(
-                                                                        payout.id,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
-                                                                {t(
-                                                                    'common.confirm',
                                                                 )}
                                                             </Button>
                                                         )}

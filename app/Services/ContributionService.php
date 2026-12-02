@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Enums\ContributionFrequency;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Enums\ReceiptType;
+use App\Enums\RotationMethod;
 use App\Models\ContributionObligation;
 use App\Models\ContributionPeriod;
 use App\Models\EqubCycle;
@@ -31,36 +31,43 @@ class ContributionService
     public function __construct(
         protected AuditService $auditService,
         protected FinancialLedgerService $ledgerService,
-        protected StatusWorkflowService $statusWorkflow
+        protected StatusWorkflowService $statusWorkflow,
+        protected LotteryService $lotteryService,
     ) {}
 
     public function generateContributionPeriods(EqubGroup $group, EqubCycle $cycle, User $actor): Collection
     {
-        return DB::transaction(function () use ($group, $cycle) {
+        return DB::transaction(function () use ($group, $cycle, $actor) {
             $rule = $group->activeRule;
-            $periodsCount = $rule?->expected_members ?? $group->activeMemberships()->count();
-            if ($periodsCount <= 0) {
-                $periodsCount = 10;
+            $shareBased = (bool) ($rule?->share_based ?? false);
+            $totalEquivalentUnits = $this->groupShareUnits($group);
+
+            $periodsCount = max(
+                (int) ceil($totalEquivalentUnits),
+                (int) ($rule?->expected_members ?? 0),
+                $group->activeMemberships()->count(),
+                2
+            );
+
+            if ($rule?->expected_members && ! $shareBased && $totalEquivalentUnits <= (float) $rule->expected_members) {
+                $periodsCount = max((int) $rule->expected_members, $group->activeMemberships()->count(), 2);
             }
+
+            $cycle->update(['total_rounds' => $periodsCount]);
 
             $amountDue = $rule?->contribution_amount ?? 1000.00;
             $graceDays = $rule?->late_penalty_grace_days ?? 2;
-            $frequency = $rule?->contribution_frequency ?? ContributionFrequency::Monthly;
+            $roundLengthDays = $rule?->roundLengthDays() ?? 30;
 
             $startDate = $cycle->activated_on ? Carbon::parse($cycle->activated_on) : now();
+            $potAmount = round((float) $amountDue * $totalEquivalentUnits, 2);
 
             $createdPeriods = new Collection;
 
             for ($seq = 1; $seq <= $periodsCount; $seq++) {
-                $intervalDays = match ($frequency) {
-                    ContributionFrequency::Daily => $seq,
-                    ContributionFrequency::Weekly => $seq * 7,
-                    ContributionFrequency::Biweekly => $seq * 14,
-                    ContributionFrequency::Monthly => $seq * 30,
-                    default => $seq * 30,
-                };
+                $intervalDays = $seq * $roundLengthDays;
 
-                $opensOn = $startDate->copy()->addDays($intervalDays - 7)->toDateString();
+                $opensOn = $startDate->copy()->addDays($intervalDays - min(7, $roundLengthDays))->toDateString();
                 $dueOn = $startDate->copy()->addDays($intervalDays)->toDateString();
                 $closesOn = $startDate->copy()->addDays($intervalDays + 3)->toDateString();
 
@@ -77,12 +84,20 @@ class ContributionService
                         'closes_on' => $closesOn,
                         'status' => $seq === 1 ? 'open' : 'pending',
                         'amount_due_snapshot' => $amountDue,
+                        'total_share_units_snapshot' => $totalEquivalentUnits,
+                        'pot_amount_snapshot' => $potAmount,
                         'grace_days_snapshot' => $graceDays,
                         'generated_at' => now(),
                     ]
                 );
 
                 $createdPeriods->push($period);
+            }
+
+            // Automatically generate obligations for the open period if members already exist
+            $openPeriod = $createdPeriods->firstWhere('status', 'open');
+            if ($openPeriod && $group->activeMemberships()->count() > 0) {
+                $this->generateMemberObligations($openPeriod, $actor);
             }
 
             $this->auditService->log(
@@ -97,13 +112,80 @@ class ContributionService
         });
     }
 
+    /**
+     * Ensure at least as many contribution periods exist as required by total equivalent slots.
+     */
+    public function ensurePeriodsCoverSlots(EqubGroup $group, EqubCycle $cycle, User $actor): void
+    {
+        $rule = $group->activeRule;
+        $totalEquivalentUnits = $this->groupShareUnits($group);
+        $needed = max(
+            (int) ceil($totalEquivalentUnits),
+            (int) ($rule?->expected_members ?? 0),
+            $group->activeMemberships()->count(),
+            2
+        );
+
+        $existingMax = (int) ($cycle->contributionPeriods()->max('sequence') ?? 0);
+        if ($existingMax === 0) {
+            $this->generateContributionPeriods($group, $cycle, $actor);
+
+            return;
+        }
+
+        if ($needed <= $existingMax) {
+            return;
+        }
+
+        $roundLengthDays = $rule?->roundLengthDays() ?? 30;
+        $startDate = $cycle->activated_on ? Carbon::parse($cycle->activated_on) : now();
+        $amountDue = $rule?->contribution_amount ?? 1000.00;
+        $graceDays = $rule?->late_penalty_grace_days ?? 2;
+        $potAmount = round((float) $amountDue * $totalEquivalentUnits, 2);
+
+        for ($seq = $existingMax + 1; $seq <= $needed; $seq++) {
+            $intervalDays = $seq * $roundLengthDays;
+            ContributionPeriod::firstOrCreate(
+                ['equb_group_id' => $group->id, 'sequence' => $seq],
+                [
+                    'equb_cycle_id' => $cycle->id,
+                    'label' => "Contribution Round {$seq}",
+                    'opens_on' => $startDate->copy()->addDays($intervalDays - min(7, $roundLengthDays))->toDateString(),
+                    'due_on' => $startDate->copy()->addDays($intervalDays)->toDateString(),
+                    'closes_on' => $startDate->copy()->addDays($intervalDays + 3)->toDateString(),
+                    'status' => 'pending',
+                    'amount_due_snapshot' => $amountDue,
+                    'total_share_units_snapshot' => $totalEquivalentUnits,
+                    'pot_amount_snapshot' => $potAmount,
+                    'grace_days_snapshot' => $graceDays,
+                    'generated_at' => now(),
+                ]
+            );
+        }
+
+        $cycle->update(['total_rounds' => $needed]);
+    }
+
     public function generateMemberObligations(ContributionPeriod $period, User $actor): Collection
     {
         return DB::transaction(function () use ($period) {
-            $memberships = $period->group->activeMemberships()->with('memberProfile')->get();
+            $group = $period->group;
+            $memberships = $group->activeMemberships()->with(['memberProfile', 'group.activeRule'])->get();
+
+            $totalShareUnits = $this->groupShareUnits($group);
+            $period->update([
+                'total_share_units_snapshot' => $totalShareUnits,
+                'pot_amount_snapshot' => round((float) $period->amount_due_snapshot * $totalShareUnits, 2),
+            ]);
+
             $obligations = new Collection;
 
             foreach ($memberships as $membership) {
+                $preferredAmount = $membership->preferredContributionAmount();
+                $amountDue = $preferredAmount > 0 ? $preferredAmount : (float) $period->amount_due_snapshot;
+                $baseAmount = (float) $period->amount_due_snapshot;
+                $shareUnits = $baseAmount > 0 ? round($amountDue / $baseAmount, 2) : 1.00;
+
                 $obligation = ContributionObligation::firstOrCreate(
                     [
                         'contribution_period_id' => $period->id,
@@ -111,7 +193,8 @@ class ContributionService
                     ],
                     [
                         'member_profile_id' => $membership->member_profile_id,
-                        'amount_due' => $period->amount_due_snapshot,
+                        'amount_due' => $amountDue,
+                        'share_units_snapshot' => max(0.01, $shareUnits),
                         'amount_paid' => 0.00,
                         'due_on' => $period->due_on,
                         'grace_days' => $period->grace_days_snapshot,
@@ -137,17 +220,48 @@ class ContributionService
         });
     }
 
+    /**
+     * Sum equivalent full-contribution units across all active memberships.
+     */
+    private function groupShareUnits(EqubGroup $group): float
+    {
+        $rule = $group->activeRule;
+        $baseAmount = (float) ($rule?->contribution_amount ?? 0);
+        $memberships = $group->activeMemberships()->with('group.activeRule')->get();
+
+        if ($memberships->isEmpty()) {
+            return (float) ($rule?->expected_members ?? 1);
+        }
+
+        if ($baseAmount <= 0) {
+            return (float) $memberships->count();
+        }
+
+        $total = (float) $memberships->sum(
+            fn (EqubMembership $membership) => $membership->preferredContributionAmount() / $baseAmount
+        );
+
+        return $total > 0 ? round($total, 2) : (float) $memberships->count();
+    }
+
+    /**
+     * Record a member's contribution for the round with any preferred positive
+     * amount (less than, equal to, or greater than the base round amount).
+     * Automatically verifies, issues receipt, posts to ledger, and continues
+     * the lottery workflow if all active members in the round have contributed.
+     */
     public function recordContributionPayment(ContributionObligation $obligation, array $data, User $submitter): Payment
     {
         return DB::transaction(function () use ($obligation, $data, $submitter) {
-            if ($obligation->status === 'verified') {
+            $period = $obligation->period;
+            $group = $period->group;
+            $amount = round((float) ($data['amount'] ?? $obligation->amount_due), 2);
+
+            if ($amount <= 0) {
                 throw ValidationException::withMessages([
-                    'obligation' => ['This contribution obligation has already been fully verified.'],
+                    'amount' => ['Contribution amount must be greater than zero.'],
                 ]);
             }
-
-            $period = $obligation->period;
-            $amount = (string) ($data['amount'] ?? $obligation->amount_due);
 
             $payment = Payment::create([
                 'equb_group_id' => $period->equb_group_id,
@@ -156,12 +270,14 @@ class ContributionService
                 'member_profile_id' => $obligation->member_profile_id,
                 'submitted_by_user_id' => $submitter->id,
                 'payment_type' => PaymentType::Contribution,
-                'amount' => $amount,
+                'amount' => number_format($amount, 2, '.', ''),
                 'currency' => 'ETB',
                 'method' => $data['method'] ?? PaymentMethod::BankTransfer,
                 'reference' => $data['reference'] ?? null,
                 'paid_on' => $data['paid_on'] ?? now()->toDateString(),
-                'status' => PaymentStatus::Submitted,
+                'status' => PaymentStatus::Verified,
+                'verified_at' => now(),
+                'verified_by' => $submitter->id,
                 'idempotency_key' => 'cnt-'.$obligation->id.'-'.Str::uuid(),
                 'evidence_file_path' => $data['evidence_file_path'] ?? null,
                 'notes' => $data['notes'] ?? null,
@@ -170,42 +286,75 @@ class ContributionService
             PaymentAllocation::create([
                 'payment_id' => $payment->id,
                 'contribution_obligation_id' => $obligation->id,
-                'amount' => $amount,
+                'amount' => number_format($amount, 2, '.', ''),
             ]);
+
+            PaymentVerification::create([
+                'payment_id' => $payment->id,
+                'decision' => 'verified',
+                'amount_verified' => number_format($amount, 2, '.', ''),
+                'verifier_user_id' => $submitter->id,
+                'decided_at' => now(),
+                'reason' => 'Automatically confirmed on contribution',
+            ]);
+
+            $totalPaidForObligation = round((float) PaymentAllocation::where('contribution_obligation_id', $obligation->id)
+                ->whereHas('payment', fn ($q) => $q->where('status', PaymentStatus::Verified->value))
+                ->sum('amount'), 2);
 
             $obligation->update([
-                'status' => 'submitted',
-                'amount_paid' => $amount,
+                'status' => 'verified',
+                'amount_paid' => number_format($totalPaidForObligation, 2, '.', ''),
             ]);
 
+            // Issue receipt automatically
+            $year = date('Y');
+            $count = Receipt::whereYear('created_at', $year)->count() + 1;
+            Receipt::create([
+                'receipt_number' => sprintf('REC-%s-%06d', $year, $count),
+                'receipt_type' => ReceiptType::Payment,
+                'receiptable_type' => Payment::class,
+                'receiptable_id' => $payment->id,
+                'equb_group_id' => $payment->equb_group_id,
+                'member_profile_id' => $payment->member_profile_id,
+                'amount' => $payment->amount,
+                'currency' => $payment->currency,
+                'issued_at' => now(),
+                'issued_by_user_id' => $submitter->id,
+                'notes' => "Receipt for Contribution ({$period->label}) - Ref: {$payment->reference}",
+            ]);
+
+            // Post double-entry journal entry automatically
+            $this->ledgerService->postContribution($payment, $submitter);
+
             $this->auditService->log(
-                event: 'contribution_payment.submitted',
+                event: 'contribution_payment.recorded_and_verified',
                 auditable: $payment,
                 before: [],
                 after: ['amount' => $amount, 'obligation_id' => $obligation->id],
                 equbGroupId: $period->equb_group_id
             );
 
-            return $payment;
+            $this->statusWorkflow->onPaymentVerified($payment, $submitter->id);
+
+            // Automatically continue the lottery workflow when all active members
+            // have contributed in this open period.
+            $this->autoContinueLotteryWorkflow($group, $period, $submitter);
+
+            return $payment->fresh();
         });
     }
 
+    /**
+     * Kept for backward compatibility; payments are now verified automatically on submission.
+     */
     public function verifyContributionPayment(Payment $payment, User $verifier, string $decision, ?string $reason = null): Payment
     {
+        if ($payment->status === PaymentStatus::Verified) {
+            return $payment;
+        }
+
         return DB::transaction(function () use ($payment, $verifier, $decision, $reason) {
-            // Maker-Checker - Skip for super-admins (they can verify their own payments)
-            if ($payment->submitted_by_user_id === $verifier->id && ! $verifier->isSuperAdmin()) {
-                throw ValidationException::withMessages([
-                    'verifier' => ['Maker-checker violation: the user who submitted payment evidence cannot verify it.'],
-                ]);
-            }
-
-            if ($payment->status === PaymentStatus::Verified) {
-                throw ValidationException::withMessages([
-                    'payment' => ['This payment is already verified.'],
-                ]);
-            }
-
             if ($decision === 'verified') {
                 $payment->update([
                     'status' => PaymentStatus::Verified,
@@ -222,49 +371,7 @@ class ContributionService
                     'reason' => $reason,
                 ]);
 
-                // Update allocated contribution obligations
-                $allocations = PaymentAllocation::where('payment_id', $payment->id)->get();
-                foreach ($allocations as $alloc) {
-                    if ($alloc->contribution_obligation_id) {
-                        $obligation = ContributionObligation::find($alloc->contribution_obligation_id);
-                        if ($obligation) {
-                            $obligation->update([
-                                'status' => 'verified',
-                                'amount_paid' => $obligation->amount_due,
-                            ]);
-                        }
-                    }
-                }
-
-                // Issue receipt
-                $year = date('Y');
-                $count = Receipt::whereYear('created_at', $year)->count() + 1;
-                Receipt::create([
-                    'receipt_number' => sprintf('REC-%s-%06d', $year, $count),
-                    'receipt_type' => ReceiptType::Payment,
-                    'receiptable_type' => Payment::class,
-                    'receiptable_id' => $payment->id,
-                    'equb_group_id' => $payment->equb_group_id,
-                    'member_profile_id' => $payment->member_profile_id,
-                    'amount' => $payment->amount,
-                    'currency' => $payment->currency,
-                    'issued_at' => now(),
-                    'issued_by_user_id' => $verifier->id,
-                    'notes' => "Receipt for Regular Contribution - Ref: {$payment->reference}",
-                ]);
-
-                // Post double-entry journal entry to financial ledger
                 $this->ledgerService->postContribution($payment, $verifier);
-
-                $this->auditService->log(
-                    event: 'contribution_payment.verified',
-                    auditable: $payment,
-                    before: ['status' => PaymentStatus::Submitted->value],
-                    after: ['status' => PaymentStatus::Verified->value],
-                    equbGroupId: $payment->equb_group_id
-                );
-
-                // Trigger cascading status updates
                 $this->statusWorkflow->onPaymentVerified($payment, $verifier->id);
             } else {
                 $payment->update(['status' => PaymentStatus::Rejected]);
@@ -275,89 +382,93 @@ class ContributionService
                     'amount_verified' => 0.00,
                     'verifier_user_id' => $verifier->id,
                     'decided_at' => now(),
-                    'reason' => $reason ?? 'Payment rejected by verifier.',
+                    'reason' => $reason ?? 'Payment rejected.',
                 ]);
 
-                $allocations = PaymentAllocation::where('payment_id', $payment->id)->get();
-                foreach ($allocations as $alloc) {
+                foreach ($payment->allocations as $alloc) {
                     if ($alloc->contribution_obligation_id) {
-                        $obligation = ContributionObligation::find($alloc->contribution_obligation_id);
-                        if ($obligation) {
-                            $obligation->update([
-                                'status' => 'pending',
-                                'amount_paid' => 0.00,
-                            ]);
-                        }
+                        ContributionObligation::where('id', $alloc->contribution_obligation_id)
+                            ->update(['status' => 'pending', 'amount_paid' => 0.00]);
                     }
                 }
-
-                $this->auditService->log(
-                    event: 'contribution_payment.rejected',
-                    auditable: $payment,
-                    before: ['status' => PaymentStatus::Submitted->value],
-                    after: ['status' => PaymentStatus::Rejected->value, 'reason' => $reason],
-                    equbGroupId: $payment->equb_group_id
-                );
             }
 
             return $payment->fresh();
         });
     }
 
+    private function autoContinueLotteryWorkflow(EqubGroup $group, ContributionPeriod $period, User $actor): void
+    {
+        $period->refresh();
+        if ($period->status !== 'open') {
+            return;
+        }
+
+        $cycle = $period->cycle ?? $group->activeCycle;
+        if (! $cycle) {
+            return;
+        }
+
+        $activeMembersCount = $group->activeMemberships()->count();
+        if ($activeMembersCount < 2) {
+            return;
+        }
+
+        $activeMembershipIds = $group->activeMemberships()->pluck('id');
+        $verifiedCount = ContributionObligation::where('contribution_period_id', $period->id)
+            ->whereIn('equb_membership_id', $activeMembershipIds)
+            ->where('status', 'verified')
+            ->count();
+
+        if ($verifiedCount < $activeMembersCount) {
+            return;
+        }
+
+        if ($group->activeRule?->rotation_method === RotationMethod::Lottery) {
+            $this->lotteryService->processRoundAfterContributions($group, $cycle, $period, $actor);
+        }
+    }
+
     /**
-     * Automatic Member Status Classification — confirmed business rules:
-     *
-     * Priority order (evaluated top-to-bottom):
-     *   BLUE  — member has a Disbursed or Completed payout in the current cycle.
-     *           BLUE has priority over GREEN and RED.
-     *           BLUE + overdue is possible (shown with a secondary OVERDUE warning).
-     *   GREEN — current open contribution period obligation is FULLY VERIFIED,
-     *           and member has NOT yet received a payout.
-     *   RED   — current obligation is unpaid or not fully verified (includes pending/partial),
-     *           and member has NOT yet received a payout.
-     *   N/A   — deposit stage, no open period, suspended/withdrawn, no obligation generated.
-     *
-     * Statuses are DERIVED from financial records. Never manually set.
-     * Overdue is a separate secondary flag: balance > 0 AND today > due_on + grace_days.
-     * A BLUE member can be overdue on a different obligation.
+     * Automatic Member Status Classification:
+     *   BLUE  — member has matched their winnings to their cycle commitment (or received payout with no remaining entitlement).
+     *   GREEN — current open contribution period is paid/verified, and member is still eligible for lottery/end payout.
+     *   RED   — current obligation is unpaid/pending/overdue.
+     *   N/A   — deposit stage or no open period.
      */
     public function classifyMemberStatus(EqubMembership $membership, ?EqubCycle $cycle = null): array
     {
-        // Load the cycle from the group's active cycle if not provided
         $activeCycle = $cycle ?? $membership->group?->activeCycle;
-
-        // ── BLUE check (highest priority) ───────────────────────────────────
-        // Business rule: PAID only after actual disbursement (disbursed OR completed).
-        // 'approved' alone does NOT produce BLUE.
-        $hasReceivedPayout = $membership->hasReceivedPayout($activeCycle?->id);
-
-        // ── Overdue check (secondary flag, independent of primary color) ────
-        // Checks ANY unverified obligation that is past its grace window in this cycle.
         $hasOverdue = $this->memberHasAnyOverdueObligation($membership, $activeCycle);
 
-        if ($hasReceivedPayout) {
+        $totalRounds = $activeCycle && $membership->group
+            ? $this->lotteryService->totalRoundsForCycle($membership->group, $activeCycle)
+            : 1;
+
+        $hasMatchedAllWinnings = $activeCycle
+            && $membership->hasReceivedPayout($activeCycle->id)
+            && $membership->remainingWinningEntitlement($activeCycle->id, $totalRounds) <= 0.005;
+
+        if ($hasMatchedAllWinnings) {
             return [
                 'color' => 'blue',
                 'is_overdue' => $hasOverdue,
                 'label' => $hasOverdue
-                    ? 'Payout Received — Overdue Obligation Warning'
-                    : 'Payout Received',
+                    ? 'Winnings Matched — Remaining Round Due'
+                    : 'Winnings Matched — Paying Until Cycle End',
                 'badge' => $hasOverdue ? 'BLUE + OVERDUE' : 'BLUE',
             ];
         }
 
-        // If no active cycle or still in deposit stage — not applicable
         if (! $activeCycle || $activeCycle->status->value === 'deposit_stage') {
             return [
                 'color' => 'neutral',
                 'is_overdue' => false,
-                'label' => 'Deposit Stage — Not Yet Active',
+                'label' => 'Deposit Stage',
                 'badge' => 'N/A',
             ];
         }
 
-        // ── Current period obligation check ──────────────────────────────────
-        // "Current" = the latest OPEN contribution period for this cycle.
         $currentPeriod = ContributionPeriod::where('equb_cycle_id', $activeCycle->id)
             ->where('status', 'open')
             ->orderByDesc('sequence')
@@ -367,7 +478,7 @@ class ContributionService
             return [
                 'color' => 'neutral',
                 'is_overdue' => $hasOverdue,
-                'label' => $hasOverdue ? 'No Active Period — Overdue Warning' : 'No Active Contribution Period',
+                'label' => $hasOverdue ? 'No Active Round — Overdue Warning' : 'No Active Round',
                 'badge' => $hasOverdue ? 'OVERDUE' : 'N/A',
             ];
         }
@@ -376,43 +487,39 @@ class ContributionService
             ->where('equb_membership_id', $membership->id)
             ->first();
 
-        // No obligation generated yet → RED (treat as unpaid)
         if (! $obligation) {
             return [
                 'color' => 'red',
                 'is_overdue' => $hasOverdue,
-                'label' => 'Obligation Not Yet Generated',
+                'label' => 'Contribution Pending',
                 'badge' => 'RED',
             ];
         }
 
-        // ── GREEN: current obligation fully verified ──────────────────────────
         if ($obligation->status === 'verified') {
+            $baseAmount = (float) ($membership->group?->activeRule?->contribution_amount ?? 0);
+            $isFractional = $baseAmount > 0 && ((float) $obligation->amount_paid + 0.005 < $baseAmount);
+
             return [
                 'color' => 'green',
                 'is_overdue' => $hasOverdue,
-                'label' => $hasOverdue
-                    ? 'Contribution Verified — Overdue on Other Period'
-                    : 'Contribution Verified — Eligible for Payout',
+                'label' => $isFractional
+                    ? 'Contributed (Partial) — Takes Equb at End'
+                    : 'Contributed (Full) — Lottery Eligible',
                 'badge' => $hasOverdue ? 'GREEN + OVERDUE' : 'GREEN',
             ];
         }
 
-        // ── RED: unpaid, partial, pending, or overdue current obligation ──────
         return [
             'color' => 'red',
             'is_overdue' => $hasOverdue || $obligation->isOverdue(),
             'label' => $obligation->isOverdue()
-                ? 'Overdue — Contribution Not Verified'
-                : 'Contribution Unpaid / Pending Verification',
+                ? 'Overdue — Contribution Pending'
+                : 'Contribution Pending',
             'badge' => ($hasOverdue || $obligation->isOverdue()) ? 'RED + OVERDUE' : 'RED',
         ];
     }
 
-    /**
-     * Check whether the member has any overdue obligation in the given cycle.
-     * Overdue = balance > 0 AND today > due_on + grace_days (not restricted to current period).
-     */
     private function memberHasAnyOverdueObligation(EqubMembership $membership, ?EqubCycle $cycle): bool
     {
         return ContributionObligation::where('equb_membership_id', $membership->id)
@@ -425,7 +532,7 @@ class ContributionService
     public function getGroupStatusBoard(EqubGroup $group): array
     {
         $activeCycle = $group->activeCycle;
-        $memberships = $group->activeMemberships()->with('memberProfile')->get();
+        $memberships = $group->activeMemberships()->with(['memberProfile', 'group.activeRule', 'payouts'])->get();
 
         $greenCount = 0;
         $redCount = 0;

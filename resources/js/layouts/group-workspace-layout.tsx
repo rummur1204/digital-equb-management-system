@@ -10,15 +10,22 @@ export default function GroupWorkspaceLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const { group } = usePage().props as {
+    const { group, groupPermissions } = usePage().props as {
         group?: { id?: number | string };
+        groupPermissions?: string[];
     };
 
     return (
         <>
             {group?.id !== undefined && (
                 <div className="mx-auto w-full max-w-[1600px] px-4 pt-5 sm:px-6 sm:pt-6">
-                    <GroupNavigation groupId={group.id} />
+                    <GroupNavigation
+                        groupId={group.id}
+                        permissions={groupPermissions}
+                        manager={(groupPermissions ?? []).includes(
+                            'groups.view_any',
+                        )}
+                    />
                 </div>
             )}
             {children}

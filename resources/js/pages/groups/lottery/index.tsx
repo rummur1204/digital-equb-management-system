@@ -1,4 +1,4 @@
-﻿import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import {
     CheckCircle2,
     Clock,
@@ -25,6 +25,7 @@ interface Props {
     draws: LotteryDraw[];
     canCommence: boolean;
     commencementBlockedReasons: string[];
+    groupPermissions?: string[];
 }
 
 export default function LotteryIndex({
@@ -33,9 +34,11 @@ export default function LotteryIndex({
     draws,
     canCommence,
     commencementBlockedReasons,
+    groupPermissions = [],
 }: Props) {
     const { can } = usePermissions();
     const { t } = useTranslation();
+    const canSchedule = can('payouts.schedule') || groupPermissions.includes('payouts.schedule');
 
     const confirmedCount = draws.filter(
         (d) => d.status === 'winner_confirmed',
@@ -56,14 +59,14 @@ export default function LotteryIndex({
 
     return (
         <>
-            <Head title={`${t('lottery.title')} â€” ${group.name}`} />
+            <Head title={`${t('lottery.title')} -- ${group.name}`} />
 
             <PageContainer>
                 <PageHeader
                     title={t('lottery.title')}
                     description={t('lottery.subtitle')}
                     actions={
-                        canCommence && can('payouts.schedule') ? (
+                        canCommence && canSchedule ? (
                             <Link href={`/groups/${group.id}/lottery/prepare`}>
                                 <Button
                                     className="bg-brand-600 text-white hover:bg-brand-700"
@@ -79,7 +82,7 @@ export default function LotteryIndex({
 
                 {/* Commencement gate banner */}
                 {!canCommence ? (
-                    <div className="rounded-2xl border border-rose-500/25 bg-rose-500/8 p-4 dark:border-rose-900/60 dark:bg-rose-950/20">
+                    <div className="rounded-lg border border-rose-500/25 bg-rose-500/8 p-4 dark:border-rose-900/60 dark:bg-rose-950/20">
                         <div className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-rose-900 dark:text-rose-200">
                             <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" />
                             {t('payouts.commenceBlockedTitle')}
@@ -91,7 +94,7 @@ export default function LotteryIndex({
                         </ul>
                     </div>
                 ) : (
-                    <div className="flex items-center gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/8 p-4 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-200">
+                    <div className="flex items-center gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/8 p-4 text-sm text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/20 dark:text-emerald-200">
                         <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
                         {t('payouts.commencementCheck')}
                     </div>
@@ -120,22 +123,11 @@ export default function LotteryIndex({
                 </div>
 
                 {/* Draws list */}
-                <Card className="w-full overflow-hidden rounded-2xl border border-border/70 shadow-xs">
-                    <CardHeader className="flex flex-row items-center justify-between pb-3">
+                <Card className="w-full overflow-hidden rounded-lg border border-border/70 shadow-none">
+                    <CardHeader className="pb-3">
                         <CardTitle className="text-base">
                             {t('lottery.drawHistory')}
                         </CardTitle>
-                        {canCommence && can('payouts.schedule') && (
-                            <Link href={`/groups/${group.id}/lottery/prepare`}>
-                                <Button
-                                    size="sm"
-                                    className="bg-brand-600 text-white hover:bg-brand-700"
-                                >
-                                    <Shuffle className="mr-1.5 h-3.5 w-3.5" />
-                                    {t('lottery.newDraw')}
-                                </Button>
-                            </Link>
-                        )}
                     </CardHeader>
                     <CardContent className="p-0">
                         {draws.length === 0 ? (
@@ -143,11 +135,6 @@ export default function LotteryIndex({
                                 <Shuffle className="mx-auto mb-3 h-10 w-10 opacity-30" />
                                 <p className="font-semibold">
                                     {t('lottery.noDraws')}
-                                </p>
-                                <p className="mt-1 text-sm">
-                                    {canCommence
-                                        ? t('lottery.conductNextDraw')
-                                        : t('payouts.commenceBlockedTitle')}
                                 </p>
                             </div>
                         ) : (
@@ -193,7 +180,7 @@ export default function LotteryIndex({
                                                 <td className="px-4 py-3 font-medium">
                                                     {draw.winning_membership
                                                         ?.member_profile
-                                                        ?.full_name ?? 'â€”'}
+                                                        ?.full_name ?? '--'}
                                                     <div className="font-mono text-xs text-muted-foreground">
                                                         {
                                                             draw
@@ -216,7 +203,7 @@ export default function LotteryIndex({
                                                         ? new Date(
                                                               draw.conducted_at,
                                                           ).toLocaleString()
-                                                        : 'â€”'}
+                                                        : '--'}
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     {draw.status ===

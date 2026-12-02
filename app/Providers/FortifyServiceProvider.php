@@ -69,17 +69,18 @@ class FortifyServiceProvider extends ServiceProvider
                 $username = Str::lower($username);
             }
 
-            $user = User::query()
+            $users = User::query()
                 ->where('email', $username)
-                ->first();
+                ->where('status', UserStatus::Active)
+                ->get();
 
-            if (! $user || $user->status !== UserStatus::Active) {
-                return null;
+            foreach ($users as $user) {
+                if (Hash::check($request->input('password'), $user->password)) {
+                    return $user;
+                }
             }
 
-            return Hash::check($request->input('password'), $user->password)
-                ? $user
-                : null;
+            return null;
         });
     }
 

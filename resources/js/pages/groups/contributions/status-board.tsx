@@ -1,4 +1,4 @@
-﻿import { Head, Link, setLayoutProps } from '@inertiajs/react';
+import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import { AlertTriangle, ChevronLeft } from 'lucide-react';
 import React, { useState } from 'react';
 import { PageContainer } from '@/components/page-container';
@@ -59,7 +59,7 @@ export default function MemberStatusBoardPage({
     return (
         <>
             <Head
-                title={`${t('contributions.statusBoard')} â€” ${group.name}`}
+                title={`${t('contributions.statusBoard')} -- ${group.name}`}
             />
 
             <PageContainer>
@@ -99,7 +99,7 @@ export default function MemberStatusBoardPage({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
-                                ðŸŸ© GREEN
+                                <span className="inline-flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-xs bg-emerald-500" />GREEN</span>
                             </span>
                             <Badge className="bg-emerald-600 text-[10px] text-white">
                                 {t('contributions.eligible')}
@@ -127,7 +127,7 @@ export default function MemberStatusBoardPage({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-rose-800 dark:text-rose-200">
-                                ðŸŸ¥ RED
+                                <span className="inline-flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-xs bg-rose-500" />RED</span>
                             </span>
                             <Badge className="bg-rose-600 text-[10px] text-white">
                                 {t('contributions.ineligible')}
@@ -155,7 +155,7 @@ export default function MemberStatusBoardPage({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-blue-800 dark:text-blue-200">
-                                ðŸŸ¦ BLUE
+                                <span className="inline-flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-xs bg-blue-500" />BLUE</span>
                             </span>
                             <Badge className="bg-blue-600 text-[10px] text-white">
                                 {t('contributions.recipient')}
@@ -183,7 +183,7 @@ export default function MemberStatusBoardPage({
                     >
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                â¬œ N/A
+                                <span className="inline-flex items-center gap-1.5"><span className="inline-block size-2.5 rounded-xs bg-muted-foreground/40" />N/A</span>
                             </span>
                             <Badge variant="outline" className="text-[10px]">
                                 {t('contributions.neutral')}

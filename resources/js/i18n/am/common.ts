@@ -37,4 +37,11 @@ export const common = {
     downloadReceipt: 'ደረሰኝ አውርድ',
     refresh: 'አድስ',
     empty: 'ምንም መረጃ አልተገኘም',
+    selectLanguage: 'ቋንቋ ይምረጡ',
+    backToHome: 'ወደ መነሻ ተመለስ',
+    skipToContent: 'ወደ ዋናው ይዘት ይለፉ',
+    toggleTheme: 'ገጽታ ቀይር',
+    optional: 'አማራጭ',
+    digitalEqubPlatform: 'ዲጂታል እቁብ መድረክ',
+    digitalEqubSystem: 'ዲጂታል የእቁብ አስተዳደር ሥርዓት',
 };
