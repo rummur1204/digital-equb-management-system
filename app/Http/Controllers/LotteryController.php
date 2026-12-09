@@ -35,7 +35,8 @@ class LotteryController extends Controller
 
         $commencementCheck = $this->payoutService->canCommencePayouts($group);
 
-        return Inertia::render('groups/lottery/index', [
+        return Inertia::render('groups/lottery', [
+            'view' => 'index',
             'group' => $group->load('activeRule'),
             'cycle' => $cycle,
             'draws' => $draws,
@@ -55,7 +56,8 @@ class LotteryController extends Controller
         $cycle = $group->activeCycle;
 
         if (! $cycle) {
-            return Inertia::render('groups/lottery/index', [
+            return Inertia::render('groups/lottery', [
+                'view' => 'index',
                 'group' => $group->load('activeRule'),
                 'cycle' => null,
                 'draws' => collect(),
@@ -76,7 +78,8 @@ class LotteryController extends Controller
         $fullShareAmount = (float) ($rule?->contribution_amount ?? 0);
         $poolAmount = round($fullShareAmount * $totalShareUnits, 2);
 
-        return Inertia::render('groups/lottery/prepare', [
+        return Inertia::render('groups/lottery', [
+            'view' => 'prepare',
             'group' => $group->load('activeRule'),
             'cycle' => $cycle,
             'nextSequence' => $nextSequence,
@@ -223,7 +226,8 @@ class LotteryController extends Controller
     {
         $this->authorize('view', $group);
 
-        return Inertia::render('groups/lottery/show', [
+        return Inertia::render('groups/lottery', [
+            'view' => 'show',
             'group' => $group->load('activeRule'),
             'draw' => $draw->load([
                 'winningMembership.memberProfile',

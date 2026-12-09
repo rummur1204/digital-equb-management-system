@@ -14,8 +14,11 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name, page) => {
-        const isGuest = !(page.props as { auth?: { user?: unknown } }).auth
-            ?.user;
+        const props = page.props as {
+            auth?: { user?: unknown };
+            view?: string;
+        };
+        const isGuest = !props.auth?.user;
 
         switch (true) {
             case name === 'welcome':
@@ -23,16 +26,17 @@ void createInertiaApp({
             // The groups catalogue and public detail pages are shared by
             // guests and signed-in members. Guests get the public chrome;
             // members keep the application shell and group workspace tabs.
-            case name === 'groups/index' && isGuest:
-            case name === 'groups/show' && isGuest:
+            case name === 'groups' &&
+                (props.view === 'index' || props.view === 'show') &&
+                isGuest:
                 return PublicLayout;
-            case name.startsWith('auth/'):
+            case name === 'auth' || name.startsWith('auth/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
-            case name.startsWith('groups/') &&
-                name !== 'groups/index' &&
-                name !== 'groups/create':
+            case name === 'groups' &&
+                (props.view === 'show' || props.view === 'agreements'):
+            case name.startsWith('groups/'):
                 return [AppLayout, GroupWorkspaceLayout];
             default:
                 return AppLayout;

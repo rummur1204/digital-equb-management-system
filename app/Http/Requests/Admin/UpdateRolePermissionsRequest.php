@@ -28,7 +28,6 @@ class UpdateRolePermissionsRequest extends FormRequest
             'permissions.*' => [
                 'string',
                 Rule::in(PermissionCatalog::names()),
-                Rule::exists('permissions', 'name')->where('guard_name', 'web'),
             ],
         ];
     }

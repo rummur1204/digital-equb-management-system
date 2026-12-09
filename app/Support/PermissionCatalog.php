@@ -41,6 +41,7 @@ final class PermissionCatalog
             'members.verify',
             'members.override_duplicate',
             'members.view_sensitive',
+            'members.manage_shares',
         ],
         'groups' => [
             'groups.view',
@@ -96,6 +97,12 @@ final class PermissionCatalog
             'payouts.approve',
             'payouts.disburse',
             'payouts.reverse',
+        ],
+        'lottery' => [
+            'lottery.view',
+            'lottery.prepare',
+            'lottery.draw',
+            'lottery.rerun',
         ],
         'finance' => [
             'ledger.view',

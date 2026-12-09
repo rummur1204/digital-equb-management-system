@@ -1,20 +1,69 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Form, Head, Link, setLayoutProps } from '@inertiajs/react';
+import { REGEXP_ONLY_DIGITS } from 'input-otp';
+import { CircleCheck, LoaderCircle, Lock, Mail, MailCheck } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
+/* @chisel-passkeys */
+import {
+    index as confirmOptions,
+    store as confirmStore,
+} from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
+import PasskeyVerify from '@/components/passkey-verify';
+/* @end-chisel-passkeys */
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import {
+    InputOTP,
+    InputOTPGroup,
+    InputOTPSlot,
+} from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useTranslation } from '@/hooks/use-translation';
+import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import { cn } from '@/lib/utils';
-import { login } from '@/routes';
-import { store } from '@/routes/register';
+import { dashboard, login, register } from '@/routes';
+import { store as loginStore } from '@/routes/login';
+import {
+    email as forgotPasswordEmail,
+    request as passwordRequest,
+    update as resetPasswordUpdate,
+} from '@/routes/password';
+import { store as confirmPasswordStore } from '@/routes/password/confirm';
+import { store as registerStore } from '@/routes/register';
+import { store as twoFactorStore } from '@/routes/two-factor/login';
 
-type Props = {
+type LoginProps = {
+    status?: string;
+    canResetPassword: boolean;
+};
+
+type RegisterProps = {
     passwordRules: string;
 };
+
+type ForgotPasswordProps = {
+    status?: string;
+};
+
+type ResetPasswordProps = {
+    token: string;
+    email: string;
+    passwordRules: string;
+};
+
+type AuthProps =
+    | ({ view: 'login' } & LoginProps)
+    | ({ view: 'register' } & RegisterProps)
+    | ({ view: 'forgot-password' } & ForgotPasswordProps)
+    | ({ view: 'reset-password' } & ResetPasswordProps)
+    | { view: 'verify-email' }
+    | { view: 'two-factor-challenge' }
+    | { view: 'confirm-password' };
 
 type FieldProps = Omit<ComponentProps<'input'>, 'id'> & {
     id: string;
@@ -79,7 +128,140 @@ function SectionTitle({ children }: { children: ReactNode }) {
     );
 }
 
-export default function Register({ passwordRules }: Props) {
+function LoginView({ status, canResetPassword }: LoginProps) {
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const { t } = useTranslation();
+
+    setLayoutProps({
+        title: t('auth.loginTitle'),
+        description: t('auth.loginSubtitle'),
+        maxWidth: 'md',
+    });
+
+    return (
+        <>
+            <Head title={t('auth.loginHeadTitle')} />
+
+            {status && (
+                <div
+                    role="status"
+                    className="mb-5 flex items-start gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-3 text-sm text-brand-800 dark:border-brand-500/20 dark:bg-brand-500/10 dark:text-brand-300"
+                >
+                    <CircleCheck className="mt-0.5 size-4 shrink-0" />
+                    {status}
+                </div>
+            )}
+
+            <Form
+                {...loginStore.form()}
+                resetOnSuccess={['password']}
+                className="flex flex-col gap-5"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="email">
+                                {t('auth.emailShort')}
+                            </Label>
+                            <div className="relative">
+                                <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    value={email}
+                                    onChange={(event) =>
+                                        setEmail(event.target.value)
+                                    }
+                                    required
+                                    autoFocus
+                                    tabIndex={1}
+                                    autoComplete="email"
+                                    placeholder={t('auth.emailPlaceholder')}
+                                    className="h-11 pl-9"
+                                    aria-invalid={Boolean(errors.email)}
+                                />
+                            </div>
+                            <InputError message={errors.email} />
+                        </div>
+
+                        <div className="grid gap-1.5">
+                            <div className="flex items-center justify-between gap-3">
+                                <Label htmlFor="password">
+                                    {t('auth.password')}
+                                </Label>
+                                {canResetPassword && (
+                                    <TextLink
+                                        href={passwordRequest()}
+                                        className="text-xs text-muted-foreground hover:text-foreground"
+                                        tabIndex={5}
+                                    >
+                                        {t('auth.forgotPassword')}
+                                    </TextLink>
+                                )}
+                            </div>
+                            <div className="relative">
+                                <Lock className="pointer-events-none absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 text-muted-foreground" />
+                                <PasswordInput
+                                    id="password"
+                                    name="password"
+                                    value={password}
+                                    onChange={(event) =>
+                                        setPassword(event.target.value)
+                                    }
+                                    required
+                                    tabIndex={2}
+                                    autoComplete="current-password"
+                                    placeholder={t('auth.passwordPlaceholder')}
+                                    className="h-11 pl-9"
+                                    aria-invalid={Boolean(errors.password)}
+                                />
+                            </div>
+                            <InputError message={errors.password} />
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                            <Checkbox
+                                id="remember"
+                                name="remember"
+                                tabIndex={3}
+                            />
+                            <Label
+                                htmlFor="remember"
+                                className="cursor-pointer text-sm font-normal text-muted-foreground"
+                            >
+                                {t('auth.rememberMe')}
+                            </Label>
+                        </div>
+
+                        <Button
+                            type="submit"
+                            tabIndex={4}
+                            disabled={processing}
+                            className="h-11 w-full bg-brand-600 font-medium text-white hover:bg-brand-700"
+                        >
+                            {processing && <Spinner />}
+                            {t('auth.signIn')}
+                        </Button>
+
+                        <p className="text-center text-xs text-muted-foreground">
+                            {t('auth.newMember')}{' '}
+                            <Link
+                                href={register()}
+                                className="font-medium text-brand-700 hover:underline dark:text-brand-400"
+                            >
+                                {t('auth.registerToJoin')}
+                            </Link>
+                        </p>
+                    </>
+                )}
+            </Form>
+        </>
+    );
+}
+
+function RegisterView({ passwordRules }: RegisterProps) {
     const { t } = useTranslation();
 
     setLayoutProps({
@@ -99,7 +281,7 @@ export default function Register({ passwordRules }: Props) {
         <>
             <Head title={t('auth.registerHeadTitle')} />
             <Form
-                {...store.form()}
+                {...registerStore.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
                 disableWhileProcessing
                 className="flex flex-col gap-6"
@@ -578,4 +760,410 @@ export default function Register({ passwordRules }: Props) {
             </Form>
         </>
     );
+}
+
+function ForgotPasswordView({ status }: ForgotPasswordProps) {
+    const { t } = useTranslation();
+
+    setLayoutProps({
+        title: t('auth.forgotPasswordTitle'),
+        description: t('auth.forgotPasswordDescription'),
+    });
+
+    return (
+        <>
+            <Head title={t('auth.forgotPasswordTitle')} />
+
+            {status && (
+                <div
+                    role="status"
+                    className="mb-5 flex items-start gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-3 text-sm text-brand-800 dark:border-brand-500/20 dark:bg-brand-500/10 dark:text-brand-300"
+                >
+                    <CircleCheck className="mt-0.5 size-4 shrink-0" />
+                    {status}
+                </div>
+            )}
+
+            <div className="space-y-6">
+                <Form {...forgotPasswordEmail.form()}>
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="email">{t('auth.email')}</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    name="email"
+                                    autoComplete="off"
+                                    autoFocus
+                                    placeholder={t('auth.emailPlaceholder')}
+                                    className="h-11"
+                                    aria-invalid={Boolean(errors.email)}
+                                />
+
+                                <InputError message={errors.email} />
+                            </div>
+
+                            <div className="my-6 flex items-center justify-start">
+                                <Button
+                                    className="h-11 w-full"
+                                    disabled={processing}
+                                    data-test="email-password-reset-link-button"
+                                >
+                                    {processing && (
+                                        <LoaderCircle className="h-4 w-4 animate-spin" />
+                                    )}
+                                    {t('auth.emailResetLink')}
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+
+                <div className="space-x-1 text-center text-sm text-muted-foreground">
+                    <span>{t('auth.orReturnTo')}</span>
+                    <TextLink href={login()}>{t('auth.signIn')}</TextLink>
+                </div>
+            </div>
+        </>
+    );
+}
+
+function ResetPasswordView({
+    token,
+    email,
+    passwordRules,
+}: ResetPasswordProps) {
+    const { t } = useTranslation();
+
+    setLayoutProps({
+        title: t('auth.resetPasswordTitle'),
+        description: t('auth.resetPasswordDescription'),
+    });
+
+    return (
+        <>
+            <Head title={t('auth.resetPasswordHeadTitle')} />
+
+            <Form
+                {...resetPasswordUpdate.form()}
+                transform={(data) => ({ ...data, token, email })}
+                resetOnSuccess={['password', 'password_confirmation']}
+                className="grid gap-5"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-2">
+                            <Label htmlFor="email">{t('auth.email')}</Label>
+                            <Input
+                                id="email"
+                                type="email"
+                                name="email"
+                                autoComplete="email"
+                                value={email}
+                                className="h-11 bg-muted/50"
+                                readOnly
+                            />
+                            <InputError message={errors.email} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="password">
+                                {t('auth.newPassword')}
+                            </Label>
+                            <PasswordInput
+                                id="password"
+                                name="password"
+                                autoComplete="new-password"
+                                autoFocus
+                                placeholder={t('auth.newPasswordPlaceholder')}
+                                passwordrules={passwordRules}
+                                className="h-11"
+                                aria-invalid={Boolean(errors.password)}
+                            />
+                            <InputError message={errors.password} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="password_confirmation">
+                                {t('auth.confirmPassword')}
+                            </Label>
+                            <PasswordInput
+                                id="password_confirmation"
+                                name="password_confirmation"
+                                autoComplete="new-password"
+                                placeholder={t(
+                                    'auth.repeatNewPasswordPlaceholder',
+                                )}
+                                passwordrules={passwordRules}
+                                className="h-11"
+                                aria-invalid={Boolean(
+                                    errors.password_confirmation,
+                                )}
+                            />
+                            <InputError
+                                message={errors.password_confirmation}
+                            />
+                        </div>
+
+                        <Button
+                            type="submit"
+                            className="mt-1 h-11 w-full"
+                            disabled={processing}
+                            data-test="reset-password-button"
+                        >
+                            {processing && <Spinner />}
+                            {t('auth.resetPasswordButton')}
+                        </Button>
+                    </>
+                )}
+            </Form>
+        </>
+    );
+}
+
+function VerifyEmailView() {
+    const { t } = useTranslation();
+
+    setLayoutProps({
+        title: t('auth.verifyEmailTitle'),
+        description: t('auth.verifyEmailDescription'),
+    });
+
+    return (
+        <>
+            <Head title={t('auth.verifyEmailHeadTitle')} />
+
+            <div className="mb-6 flex flex-col items-center gap-3 text-center">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
+                    <MailCheck className="size-6" />
+                </div>
+                <p className="text-sm text-muted-foreground">
+                    {t('auth.verifyEmailInstructions')}
+                </p>
+            </div>
+
+            <Button asChild className="h-11 w-full">
+                <Link href={dashboard()}>{t('auth.goToDashboard')}</Link>
+            </Button>
+        </>
+    );
+}
+
+function TwoFactorChallengeView() {
+    const [showRecoveryInput, setShowRecoveryInput] = useState<boolean>(false);
+    const [code, setCode] = useState<string>('');
+    const { t } = useTranslation();
+
+    const authConfigContent = useMemo<{
+        title: string;
+        description: string;
+        toggleText: string;
+    }>(() => {
+        if (showRecoveryInput) {
+            return {
+                title: t('auth.recoveryCodeTitle'),
+                description: t('auth.recoveryCodeDescription'),
+                toggleText: t('auth.loginUsingAuthCode'),
+            };
+        }
+
+        return {
+            title: t('auth.authCodeTitle'),
+            description: t('auth.authCodeDescription'),
+            toggleText: t('auth.loginUsingRecoveryCode'),
+        };
+    }, [showRecoveryInput, t]);
+
+    setLayoutProps({
+        title: authConfigContent.title,
+        description: authConfigContent.description,
+    });
+
+    const toggleRecoveryMode = (clearErrors: () => void): void => {
+        setShowRecoveryInput(!showRecoveryInput);
+        clearErrors();
+        setCode('');
+    };
+
+    return (
+        <>
+            <Head title={t('auth.twoFactorHeadTitle')} />
+
+            <div className="space-y-6">
+                <Form
+                    {...twoFactorStore.form()}
+                    className="space-y-4"
+                    resetOnError
+                    resetOnSuccess={!showRecoveryInput}
+                >
+                    {({ errors, processing, clearErrors }) => (
+                        <>
+                            {showRecoveryInput ? (
+                                <>
+                                    <Input
+                                        name="recovery_code"
+                                        type="text"
+                                        placeholder={t(
+                                            'auth.enterRecoveryCode',
+                                        )}
+                                        autoFocus={showRecoveryInput}
+                                        required
+                                        className="h-11 text-center font-mono"
+                                        aria-invalid={Boolean(
+                                            errors.recovery_code,
+                                        )}
+                                    />
+                                    <InputError
+                                        message={errors.recovery_code}
+                                    />
+                                </>
+                            ) : (
+                                <div className="flex flex-col items-center justify-center space-y-3 text-center">
+                                    <div className="flex w-full items-center justify-center">
+                                        <InputOTP
+                                            name="code"
+                                            maxLength={OTP_MAX_LENGTH}
+                                            value={code}
+                                            onChange={(value) => setCode(value)}
+                                            disabled={processing}
+                                            pattern={REGEXP_ONLY_DIGITS}
+                                            autoFocus
+                                        >
+                                            <InputOTPGroup>
+                                                {Array.from(
+                                                    { length: OTP_MAX_LENGTH },
+                                                    (_, index) => (
+                                                        <InputOTPSlot
+                                                            key={index}
+                                                            index={index}
+                                                        />
+                                                    ),
+                                                )}
+                                            </InputOTPGroup>
+                                        </InputOTP>
+                                    </div>
+                                    <InputError message={errors.code} />
+                                </div>
+                            )}
+
+                            <Button
+                                type="submit"
+                                className="h-11 w-full"
+                                disabled={processing}
+                            >
+                                {t('auth.continueButton')}
+                            </Button>
+
+                            <div className="text-center text-sm text-muted-foreground">
+                                <span>{t('auth.orYouCan')}</span>
+                                <button
+                                    type="button"
+                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
+                                    onClick={() =>
+                                        toggleRecoveryMode(clearErrors)
+                                    }
+                                >
+                                    {authConfigContent.toggleText}
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </div>
+        </>
+    );
+}
+
+function ConfirmPasswordView() {
+    const { t } = useTranslation();
+
+    setLayoutProps({
+        title: t('auth.confirmPasswordTitle'),
+        description: t('auth.confirmPasswordDescription'),
+    });
+
+    return (
+        <>
+            <Head title={t('auth.confirmPasswordTitle')} />
+
+            {/* @chisel-passkeys */}
+            <PasskeyVerify
+                routes={{
+                    options: confirmOptions(),
+                    submit: confirmStore(),
+                }}
+                label={t('auth.confirmWithPasskey')}
+                loadingLabel={t('auth.confirming')}
+                separator={t('auth.orConfirmWithPassword')}
+            />
+            {/* @end-chisel-passkeys */}
+
+            <Form {...confirmPasswordStore.form()} resetOnSuccess={['password']}>
+                {({ processing, errors }) => (
+                    <div className="space-y-6">
+                        <div className="grid gap-2">
+                            <Label htmlFor="password">
+                                {t('auth.password')}
+                            </Label>
+                            <PasswordInput
+                                id="password"
+                                name="password"
+                                placeholder={t(
+                                    'auth.confirmPasswordPlaceholder',
+                                )}
+                                autoComplete="current-password"
+                                autoFocus
+                                className="h-11"
+                                aria-invalid={Boolean(errors.password)}
+                            />
+
+                            <InputError message={errors.password} />
+                        </div>
+
+                        <div className="flex items-center">
+                            <Button
+                                className="h-11 w-full"
+                                disabled={processing}
+                                data-test="confirm-password-button"
+                            >
+                                {processing && <Spinner />}
+                                {t('auth.confirmPasswordTitle')}
+                            </Button>
+                        </div>
+                    </div>
+                )}
+            </Form>
+        </>
+    );
+}
+
+export default function Auth(props: AuthProps) {
+    switch (props.view) {
+        case 'login':
+            return (
+                <LoginView
+                    status={props.status}
+                    canResetPassword={props.canResetPassword}
+                />
+            );
+        case 'register':
+            return <RegisterView passwordRules={props.passwordRules} />;
+        case 'forgot-password':
+            return <ForgotPasswordView status={props.status} />;
+        case 'reset-password':
+            return (
+                <ResetPasswordView
+                    token={props.token}
+                    email={props.email}
+                    passwordRules={props.passwordRules}
+                />
+            );
+        case 'verify-email':
+            return <VerifyEmailView />;
+        case 'two-factor-challenge':
+            return <TwoFactorChallengeView />;
+        case 'confirm-password':
+            return <ConfirmPasswordView />;
+    }
 }

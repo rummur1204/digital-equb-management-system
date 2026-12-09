@@ -42,7 +42,8 @@ class ComplaintController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return Inertia::render('complaints/index', [
+        return Inertia::render('complaints', [
+            'view' => 'index',
             'complaints' => $complaints,
             'filters' => $filters,
             'canManage' => $canManage,
@@ -53,7 +54,8 @@ class ComplaintController extends Controller
     {
         $this->authorize('create', Complaint::class);
 
-        return Inertia::render('complaints/create', [
+        return Inertia::render('complaints', [
+            'view' => 'create',
             'groups' => EqubGroup::query()->orderBy('name')->get(['id', 'name']),
             'categories' => array_map(
                 fn (ComplaintCategory $category) => ['value' => $category->value, 'label' => $category->label()],
@@ -97,7 +99,8 @@ class ComplaintController extends Controller
             $relations = ['group', 'submitter', 'memberProfile', 'assignee', 'resolver', 'refunds'];
         }
 
-        return Inertia::render('complaints/show', [
+        return Inertia::render('complaints', [
+            'view' => 'show',
             'complaint' => $complaint->load($relations),
             'canManage' => $canManage,
             'assignees' => $canManage

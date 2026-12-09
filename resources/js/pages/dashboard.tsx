@@ -45,12 +45,31 @@ type RecentMember = {
     kyc_status: string;
     created_at: string;
 };
+type MyShareTeam = {
+    group_id: number;
+    group_name: string;
+    base_amount: number;
+    my_share_units: number;
+    my_contribution_amount: number;
+    team_number: number;
+    team_total_shares: number;
+    team_total_contribution: number;
+    is_complete: boolean;
+    partners: Array<{
+        membership_id: number;
+        full_name: string;
+        share_units: number;
+        contribution_amount: number;
+    }>;
+};
+
 type Props = {
     metrics: Metric[];
     recentGroups?: RecentGroup[];
     recentMembers?: RecentMember[];
     canManageGroups: boolean;
     nextAction: NextAction;
+    myShareTeams?: MyShareTeam[];
     account: {
         name: string;
         email: string;
@@ -81,6 +100,7 @@ export default function Dashboard({
     recentMembers = [],
     canManageGroups,
     nextAction,
+    myShareTeams = [],
     account,
 }: Props) {
     const { can } = usePermissions();
@@ -250,6 +270,75 @@ export default function Dashboard({
                             })}
                         </div>
                     </section>
+                )}
+
+                {/* Member Fractional Share Teams */}
+                {myShareTeams.length > 0 && (
+                    <Card className="border-border/70 shadow-xs">
+                        <CardHeader className="border-b border-border/70">
+                            <CardTitle className="flex items-center gap-2 text-base">
+                                <Users className="size-4 text-brand-600" />
+                                My Share Teams
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="grid gap-4 p-5 md:grid-cols-2">
+                            {myShareTeams.map((team) => (
+                                <div
+                                    key={`${team.group_id}-${team.team_number}`}
+                                    className="rounded-xl border border-border/70 bg-muted/20 p-4"
+                                >
+                                    <div className="mb-2 flex items-center justify-between gap-2">
+                                        <div>
+                                            <Link
+                                                href={`/groups/${team.group_id}`}
+                                                className="text-sm font-semibold hover:underline"
+                                            >
+                                                {team.group_name}
+                                            </Link>
+                                            <p className="text-xs text-muted-foreground">
+                                                Team #{team.team_number} ·{' '}
+                                                {team.team_total_shares.toFixed(
+                                                    2,
+                                                )}{' '}
+                                                / 1.00 share (
+                                                {team.team_total_contribution.toLocaleString()}{' '}
+                                                ETB)
+                                            </p>
+                                        </div>
+                                        <span className="rounded-full border border-border/60 bg-background px-2 py-0.5 text-[11px] font-medium">
+                                            {team.is_complete
+                                                ? 'Complete Team'
+                                                : 'Pending Partners'}
+                                        </span>
+                                    </div>
+                                    <div className="space-y-1.5 border-t border-border/60 pt-2 text-xs">
+                                        <div className="flex items-center justify-between font-semibold">
+                                            <span>You</span>
+                                            <span className="font-mono">
+                                                {team.my_share_units.toFixed(2)}{' '}
+                                                ·{' '}
+                                                {team.my_contribution_amount.toLocaleString()}{' '}
+                                                ETB
+                                            </span>
+                                        </div>
+                                        {team.partners.map((p) => (
+                                            <div
+                                                key={p.membership_id}
+                                                className="flex items-center justify-between text-muted-foreground"
+                                            >
+                                                <span>{p.full_name}</span>
+                                                <span className="font-mono">
+                                                    {p.share_units.toFixed(2)} ·{' '}
+                                                    {p.contribution_amount.toLocaleString()}{' '}
+                                                    ETB
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </CardContent>
+                    </Card>
                 )}
 
                 {/* Recent activity */}

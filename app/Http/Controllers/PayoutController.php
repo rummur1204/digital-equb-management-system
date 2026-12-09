@@ -25,7 +25,8 @@ class PayoutController extends Controller
         $commencementCheck = $this->payoutService->canCommencePayouts($group);
         $payouts = $this->payoutService->getPayoutSchedule($group);
 
-        return Inertia::render('groups/payouts/index', [
+        return Inertia::render('groups/payouts', [
+            'view' => 'index',
             'group' => $group->load(['activeRule']),
             'payouts' => $payouts,
             'canCommence' => $commencementCheck['can_commence'],
@@ -52,7 +53,8 @@ class PayoutController extends Controller
     {
         $this->authorize('view', $group);
 
-        return Inertia::render('groups/payouts/show', [
+        return Inertia::render('groups/payouts', [
+            'view' => 'show',
             'group' => $group->load('activeRule'),
             'payout' => $payout->load(['memberProfile', 'membership', 'requester', 'approver', 'disburser']),
             'currentUserId' => auth()->id(),

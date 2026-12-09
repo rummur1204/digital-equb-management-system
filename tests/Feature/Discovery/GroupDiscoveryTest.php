@@ -62,7 +62,8 @@ class GroupDiscoveryTest extends TestCase
         $response = $this->get('/groups');
 
         $response->assertOk();
-        $response->assertInertia(fn ($page) => $page->component('groups/index')
+        $response->assertInertia(fn ($page) => $page->component('groups')
+            ->where('view', 'index')
             ->where('canManage', false)
             ->where('isAuthenticated', false)
             ->where('groups.data.0.id', $group->id)
@@ -82,7 +83,8 @@ class GroupDiscoveryTest extends TestCase
             'visibility' => GroupVisibility::InviteOnly,
         ]);
 
-        $this->get('/groups')->assertInertia(fn ($page) => $page->component('groups/index')
+        $this->get('/groups')->assertInertia(fn ($page) => $page->component('groups')
+            ->where('view', 'index')
             ->where('groups.data.0.id', $public->id)
             ->where('groups.total', 1)
         );
@@ -150,7 +152,8 @@ class GroupDiscoveryTest extends TestCase
 
         $this->get("/groups/{$group->id}")
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('groups/show')
+            ->assertInertia(fn ($page) => $page->component('groups')
+                ->where('view', 'show')
                 ->where('group.id', $group->id)
                 ->where('canManage', false)
                 ->where('isAuthenticated', false)
@@ -171,7 +174,8 @@ class GroupDiscoveryTest extends TestCase
 
         $this->actingAs($member)->get("/groups/{$group->id}")
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('groups/show')
+            ->assertInertia(fn ($page) => $page->component('groups')
+                ->where('view', 'show')
                 ->where('canManage', false)
                 ->where('isAuthenticated', true)
                 ->where('canJoin', true)
@@ -194,7 +198,8 @@ class GroupDiscoveryTest extends TestCase
 
         $this->actingAs($admin)->get('/groups')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('groups/index')
+            ->assertInertia(fn ($page) => $page->component('groups')
+                ->where('view', 'index')
                 ->where('canManage', true)
                 ->where('isAuthenticated', true)
                 ->where('groups.data.0.id', $group->id)
@@ -210,7 +215,8 @@ class GroupDiscoveryTest extends TestCase
 
         $this->actingAs($admin)->get("/groups/{$group->id}")
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('groups/show')
+            ->assertInertia(fn ($page) => $page->component('groups')
+                ->where('view', 'show')
                 ->where('canManage', true)
                 ->where('isAuthenticated', true)
                 ->has('group.invite_code')

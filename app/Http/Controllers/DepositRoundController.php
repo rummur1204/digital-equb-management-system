@@ -34,7 +34,8 @@ class DepositRoundController extends Controller
 
         $accumulated = $this->depositService->calculateAccumulatedDeposits($group);
 
-        return Inertia::render('groups/deposits/index', [
+        return Inertia::render('groups/deposits', [
+            'view' => 'index',
             'group' => $group->load(['activeRule']),
             'cycle' => $cycle,
             'rounds' => $rounds,
@@ -78,7 +79,8 @@ class DepositRoundController extends Controller
             ->with(['memberProfile', 'membership', 'allocations.payment.submittedBy'])
             ->get();
 
-        return Inertia::render('groups/deposits/round-show', [
+        return Inertia::render('groups/deposits', [
+            'view' => 'round-show',
             'group' => $group->load(['activeRule']),
             'round' => $round->load('approver'),
             'obligations' => $obligations,

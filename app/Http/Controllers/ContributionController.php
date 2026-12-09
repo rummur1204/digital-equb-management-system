@@ -32,7 +32,8 @@ class ContributionController extends Controller
 
         $statusBoard = $this->contributionService->getGroupStatusBoard($group);
 
-        return Inertia::render('groups/contributions/index', [
+        return Inertia::render('groups/contributions', [
+            'view' => 'index',
             'group' => $group->load(['activeRule']),
             'periods' => $periods,
             'statusBoard' => $statusBoard,
@@ -61,7 +62,8 @@ class ContributionController extends Controller
             ->with(['memberProfile', 'membership', 'allocations.payment.submittedBy'])
             ->get();
 
-        return Inertia::render('groups/contributions/period-show', [
+        return Inertia::render('groups/contributions', [
+            'view' => 'period-show',
             'group' => $group->load('activeRule'),
             'period' => $period,
             'obligations' => $obligations,
@@ -128,7 +130,8 @@ class ContributionController extends Controller
         $statusBoard = $this->contributionService->getGroupStatusBoard($group);
         $periods = $group->contributionPeriods()->orderBy('sequence')->get();
 
-        return Inertia::render('groups/contributions/status-board', [
+        return Inertia::render('groups/contributions', [
+            'view' => 'status-board',
             'group' => $group->load('activeRule'),
             'statusBoard' => $statusBoard,
             'periods' => $periods,

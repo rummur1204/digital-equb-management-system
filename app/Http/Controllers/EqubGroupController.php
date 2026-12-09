@@ -92,7 +92,8 @@ class EqubGroupController extends Controller
             return $group;
         });
 
-        return Inertia::render('groups/index', [
+        return Inertia::render('groups', [
+            'view' => 'index',
             'groups' => $groups,
             'filters' => $filters,
             'canManage' => $canManage,
@@ -104,7 +105,9 @@ class EqubGroupController extends Controller
     {
         $this->authorize('create', EqubGroup::class);
 
-        return Inertia::render('groups/create');
+        return Inertia::render('groups', [
+            'view' => 'create',
+        ]);
     }
 
     public function store(StoreEqubGroupRequest $request): RedirectResponse
@@ -184,7 +187,8 @@ class EqubGroupController extends Controller
             $group->makeHidden(['invite_code']);
         }
 
-        return Inertia::render('groups/show', [
+        return Inertia::render('groups', [
+            'view' => 'show',
             'group' => $group,
             'availableMembers' => $availableMembers,
             'myMembershipStatus' => $myMembershipStatus,

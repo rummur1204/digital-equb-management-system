@@ -22,7 +22,8 @@ class FinanceController extends Controller
         $trialBalance = $this->ledgerService->getTrialBalance($group);
         $recentEntries = $this->ledgerService->getGeneralLedger($group)->take(10)->values();
 
-        return Inertia::render('groups/finance/index', [
+        return Inertia::render('groups/finance', [
+            'view' => 'index',
             'group' => $group->load('activeCycle'),
             'trialBalance' => $trialBalance,
             'recentEntries' => $recentEntries,
@@ -35,7 +36,8 @@ class FinanceController extends Controller
 
         $entries = $this->ledgerService->getGeneralLedger($group)->values();
 
-        return Inertia::render('groups/finance/ledger', [
+        return Inertia::render('groups/finance', [
+            'view' => 'ledger',
             'group' => $group->load('activeCycle'),
             'ledger' => $entries,
         ]);

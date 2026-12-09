@@ -131,6 +131,7 @@ class DashboardController extends Controller
             'recentMembers' => $recentMembers,
             'canManageGroups' => $canManageGroups,
             'nextAction' => $this->nextAction($user, $canManageGroups),
+            'myShareTeams' => $this->myShareTeams($user),
             'account' => [
                 'name' => $user->name,
                 'email' => $user->email,
@@ -248,5 +249,102 @@ class DashboardController extends Controller
             'hint' => 'Check groups whenever you are ready',
             'href' => '/groups',
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function myShareTeams(User $user): array
+    {
+        $profile = $user->memberProfile;
+        if ($profile === null) {
+            return [];
+        }
+
+        $myFractionalMemberships = EqubMembership::query()
+            ->with(['group.activeRule'])
+            ->where('member_profile_id', $profile->id)
+            ->where('status', MembershipStatus::Active)
+            ->where('share_units', '<', 1.0)
+            ->get();
+
+        $result = [];
+        foreach ($myFractionalMemberships as $myMembership) {
+            $group = $myMembership->group;
+            if (! $group) {
+                continue;
+            }
+            $baseAmount = (float) ($group->activeRule?->contribution_amount ?? 0);
+
+            $fractional = EqubMembership::query()
+                ->with(['memberProfile:id,first_name,middle_name,last_name'])
+                ->where('equb_group_id', $group->id)
+                ->where('status', MembershipStatus::Active)
+                ->where('share_units', '<', 1.0)
+                ->orderBy('share_units')
+                ->orderBy('id')
+                ->get()
+                ->sortByDesc(fn (EqubMembership $m): float => (float) $m->share_units)
+                ->values();
+
+            $teams = [];
+            foreach ($fractional as $m) {
+                $shares = round((float) $m->share_units, 2);
+                $mp = $m->memberProfile;
+                $entry = [
+                    'membership_id' => $m->id,
+                    'full_name' => $mp ? trim("{$mp->first_name} {$mp->middle_name} {$mp->last_name}") : 'Member',
+                    'share_units' => $shares,
+                    'contribution_amount' => round($baseAmount * $shares, 2),
+                ];
+
+                $placed = false;
+                foreach ($teams as &$team) {
+                    if (round($team['total_shares'] + $shares, 2) <= 1.0) {
+                        $team['members'][] = $entry;
+                        $team['total_shares'] = round($team['total_shares'] + $shares, 2);
+                        $team['total_contribution'] = round($baseAmount * $team['total_shares'], 2);
+                        $team['is_complete'] = abs($team['total_shares'] - 1.0) < 0.001;
+                        $placed = true;
+                        break;
+                    }
+                }
+                unset($team);
+
+                if (! $placed) {
+                    $teams[] = [
+                        'team_number' => count($teams) + 1,
+                        'total_shares' => $shares,
+                        'total_contribution' => round($baseAmount * $shares, 2),
+                        'is_complete' => false,
+                        'members' => [$entry],
+                    ];
+                }
+            }
+
+            foreach ($teams as $team) {
+                $me = collect($team['members'])->firstWhere('membership_id', $myMembership->id);
+                if ($me !== null) {
+                    $result[] = [
+                        'group_id' => $group->id,
+                        'group_name' => $group->name,
+                        'base_amount' => $baseAmount,
+                        'my_share_units' => $me['share_units'],
+                        'my_contribution_amount' => $me['contribution_amount'],
+                        'team_number' => $team['team_number'],
+                        'team_total_shares' => $team['total_shares'],
+                        'team_total_contribution' => $team['total_contribution'],
+                        'is_complete' => $team['is_complete'],
+                        'partners' => collect($team['members'])
+                            ->where('membership_id', '!=', $myMembership->id)
+                            ->values()
+                            ->all(),
+                    ];
+                    break;
+                }
+            }
+        }
+
+        return $result;
     }
 }

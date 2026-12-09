@@ -105,6 +105,15 @@ export function AppSidebar() {
     ];
 
     const adminItems: NavItem[] = [
+        ...(can('members.manage_shares')
+            ? [
+                  {
+                      title: 'Member Management',
+                      href: '/admin/member-shares',
+                      icon: Users,
+                  },
+              ]
+            : []),
         ...(can('users.view')
             ? [
                   {

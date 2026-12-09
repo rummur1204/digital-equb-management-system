@@ -78,15 +78,8 @@ class AuthorizationService
     {
         $permissionNames = $this->normalizeNames($permissionNames);
 
-        $permissions = Permission::query()
-            ->where('guard_name', 'web')
-            ->whereIn('name', $permissionNames)
-            ->get();
-
-        if ($permissions->count() !== count($permissionNames)) {
-            throw ValidationException::withMessages([
-                'permissions' => 'One or more selected permissions do not exist.',
-            ]);
+        foreach ($permissionNames as $permissionName) {
+            Permission::findOrCreate($permissionName, 'web');
         }
 
         $before = $role->permissions->pluck('name')->sort()->values()->all();

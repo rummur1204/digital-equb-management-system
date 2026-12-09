@@ -101,7 +101,7 @@ class AbrenEnedegEqubSeeder extends Seeder
             ['Tigist Fikadu', 40000],
             ['Rome Adane', 20000],
             ['Simachew Terefa', 20000],
-            ['Birhanu Gemechu', 40000],
+            ['Birhanu Gemechu', 40000],   
             ['Geremu Zegene', 10000],
             ['Wubalem Debebe', 10000],
             ['Esmael Ahmed', 10000],

@@ -56,7 +56,8 @@ class AgreementController extends Controller
                 return $data;
             });
 
-        return Inertia::render('groups/agreements', [
+        return Inertia::render('groups', [
+            'view' => 'agreements',
             'group' => $group->only(['id', 'name', 'group_code', 'status']),
             'agreements' => $agreements,
             'activeAgreement' => $active?->only(['id', 'title', 'version', 'terms']),

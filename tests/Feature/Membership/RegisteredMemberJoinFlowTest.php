@@ -32,7 +32,8 @@ class RegisteredMemberJoinFlowTest extends TestCase
 
         $this->actingAs($member)->get('/groups')
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('groups/index')
+            ->assertInertia(fn ($page) => $page->component('groups')
+                ->where('view', 'index')
                 ->where('canManage', false)
                 ->where('groups.total', 1)
                 ->missing('groups.data.0.invite_code')
@@ -40,7 +41,8 @@ class RegisteredMemberJoinFlowTest extends TestCase
 
         $this->actingAs($member)->get(route('groups.show', $group))
             ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('groups/show')
+            ->assertInertia(fn ($page) => $page->component('groups')
+                ->where('view', 'show')
                 ->where('canManage', false)
                 ->where('canJoin', true)
                 ->where('myMembershipStatus', null)

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\MemberShareManagementController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
@@ -237,6 +238,19 @@ Route::middleware(['auth', 'verified'])
         Route::put('users/{user}/roles', [UserController::class, 'updateRoles'])
             ->middleware(['permission:users.assign_roles', 'password.confirm'])
             ->name('users.roles.update');
+
+        Route::get('member-shares', [MemberShareManagementController::class, 'index'])
+            ->middleware('permission:members.manage_shares')
+            ->name('member-shares.index');
+        Route::post('member-shares', [MemberShareManagementController::class, 'store'])
+            ->middleware('permission:members.manage_shares')
+            ->name('member-shares.store');
+        Route::patch('member-shares/{membership}', [MemberShareManagementController::class, 'updateShare'])
+            ->middleware('permission:members.manage_shares')
+            ->name('member-shares.update');
+        Route::delete('member-shares/{membership}', [MemberShareManagementController::class, 'destroy'])
+            ->middleware('permission:members.manage_shares')
+            ->name('member-shares.destroy');
 
         Route::post('users/{user}/deactivate', [UserController::class, 'deactivate'])
             ->middleware(['permission:users.deactivate', 'password.confirm'])

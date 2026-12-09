@@ -1,7 +1,7 @@
 import { Head, router, setLayoutProps, useForm } from '@inertiajs/react';
 import { AlertTriangle, CheckCircle, Clock, Shield } from 'lucide-react';
+import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
-
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { formatEtb } from '@/components/money';
 import { PageContainer } from '@/components/page-container';
@@ -52,6 +52,7 @@ interface Summary {
 }
 
 interface Props {
+    view?: 'index';
     group: EqubGroup;
     penalties: Penalty[];
     waiverRequests: PenaltyWaiverRequest[];
@@ -70,7 +71,7 @@ function AssessPenaltiesModal({
         period_date: new Date().toISOString().slice(0, 10),
     });
 
-    const submit = (e: React.FormEvent) => {
+    const submit = (e: FormEvent) => {
         e.preventDefault();
         form.post(`/groups/${group.id}/penalties/assess`, {
             onSuccess: () => onClose(),
@@ -144,7 +145,7 @@ function WaiverRequestModal({
     const { t } = useTranslation();
     const form = useForm({ reason: '' });
 
-    const submit = (e: React.FormEvent) => {
+    const submit = (e: FormEvent) => {
         e.preventDefault();
         form.post(`/groups/${group.id}/penalties/${penalty.id}/waiver`, {
             onSuccess: () => onClose(),
@@ -324,7 +325,7 @@ export default function PenaltiesIndex({
 
     const statusConfig: Record<
         string,
-        { label: string; color: string; icon: React.ReactNode }
+        { label: string; color: string; icon: ReactNode }
     > = {
         pending: {
             label: t('penalties.pendingPenalties'),

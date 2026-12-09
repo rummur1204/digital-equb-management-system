@@ -34,7 +34,8 @@ class PenaltyController extends Controller
             'pending_amount' => number_format($penalties->where('status', 'pending')->sum('amount'), 2, '.', ''),
         ];
 
-        return Inertia::render('groups/penalties/index', [
+        return Inertia::render('groups/penalties', [
+            'view' => 'index',
             'group' => $group->load('activeCycle'),
             'penalties' => $penalties,
             'waiverRequests' => $waiverRequests,

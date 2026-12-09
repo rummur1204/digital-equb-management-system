@@ -21,8 +21,8 @@ export const auth = {
     // Welcome & Public layout
     welcomeLabel: 'BULCHIINSA IQUBII DIJITAALAA',
     welcomeHeadlinePart1: 'Waliin Buusaa.',
-    welcomeHeadlinePart2: 'Waliin Guddaadhaa.',
-    welcomeHeadline: 'Waliin Buusaa, Waliin Guddaadhaa.',
+    welcomeHeadlinePart2: 'Waliin Guddadhaa.',
+    welcomeHeadline: 'Waliin Buusaa, Waliin Guddadhaa.',
     welcomeSubtitle:
         'Kuusaa maallaqaa, buusii, carraa fi kaffaltii bakka tokkotti tasgabbiin bulchaa.',
     browseGroups: 'Gareewwan ilaali',
