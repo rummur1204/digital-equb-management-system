@@ -53,7 +53,6 @@ class HandleInertiaRequests extends Middleware
                 'is_super_admin' => $isSuperAdmin,
                 'is_auditor' => $user?->isAuditor() ?? false,
                 'must_change_password' => $user === null ? false : $user->must_change_password,
-                'two_factor_enabled' => $user !== null && $user->two_factor_confirmed_at !== null,
             ],
             'organization' => [
                 'name' => config('app.name'),

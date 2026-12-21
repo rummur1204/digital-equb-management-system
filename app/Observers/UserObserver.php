@@ -8,7 +8,7 @@ use App\Services\AuditService;
 /**
  * Audit user lifecycle changes.
  *
- * Password hashes, remember tokens, and 2FA secrets are never written to the
+ * Password hashes and remember tokens are never written to the
  * audit trail. A boolean marker records that a credential changed instead.
  */
 class UserObserver
@@ -21,8 +21,6 @@ class UserObserver
     private const SENSITIVE = [
         'password',
         'remember_token',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
     ];
 
     /**

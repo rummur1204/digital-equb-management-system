@@ -1,131 +1,163 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
-    CalendarCheck,
+    Globe,
     ShieldCheck,
-    TrendingUp,
-    Users,
+    Sparkles,
     UsersRound,
-    Wallet,
 } from 'lucide-react';
 import heroIllustration from '../../images/hero-equb.jpg';
+import {
+    AboutSection,
+    CtaBanner,
+    EqubTypeCardsSection,
+    type PublicStats,
+    ServicesSection,
+    StatsStrip,
+} from '@/components/public/site-sections';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/hooks/use-translation';
-import { dashboard, login } from '@/routes';
+import { joinEqub } from '@/routes';
 import { index as groupsIndex } from '@/routes/groups';
+import { setup as joinEqubSetup } from '@/routes/join-equb';
+import type { EqubTypeOption } from '@/types/equb';
 
-export default function Welcome() {
+interface WelcomeProps {
+    stats?: PublicStats;
+}
+
+export default function Welcome({ stats }: WelcomeProps) {
     const { auth } = usePage().props;
     const { t } = useTranslation();
     const user = auth?.user;
 
-    const features = [
-        {
-            icon: Users,
-            title: t('auth.featureGroupTitle'),
-            description: t('auth.featureGroupDesc'),
-        },
-        {
-            icon: Wallet,
-            title: t('auth.featureContributionTitle'),
-            description: t('auth.featureContributionDesc'),
-        },
-        {
-            icon: CalendarCheck,
-            title: t('auth.featureDrawsTitle'),
-            description: t('auth.featureDrawsDesc'),
-        },
-    ];
+    const goToJoinPage = (type: EqubTypeOption | null = null) => {
+        router.visit(
+            joinEqub.url({
+                query: {
+                    tab: 'register',
+                    ...(type ? { type } : {}),
+                },
+            }),
+        );
+    };
 
-    const trustIndicators = [
-        {
-            icon: ShieldCheck,
-            label: t('auth.trustSecure'),
-        },
-        {
-            icon: UsersRound,
-            label: t('auth.trustCommunity'),
-        },
-        {
-            icon: TrendingUp,
-            label: t('auth.trustGrowth'),
-        },
+    const heroHighlights = [
+        { icon: ShieldCheck, label: t('website.heroTrust1') },
+        { icon: UsersRound, label: t('website.heroTrust2') },
+        { icon: Globe, label: t('website.heroTrust3') },
     ];
 
     return (
         <>
-            <Head title="Abren Enedeg Equb" />
+            <Head title="Abren Enedeg Digital Equb" />
 
-            {/* Hero Section */}
-            <section className="relative overflow-hidden border-b border-border bg-white dark:bg-card">
+            {/* Deep Emerald Hero Section */}
+            <section className="relative overflow-hidden bg-gradient-to-br from-[#042f2e] via-[#0b4f4a] to-[#0f172a] pb-20 text-white sm:pb-24">
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(15,118,110,0.06),transparent_55%)] dark:bg-[radial-gradient(circle_at_top_right,rgba(45,212,191,0.08),transparent_55%)]"
+                    className="pointer-events-none absolute -top-28 -right-28 size-[28rem] rounded-full bg-teal-400/20 blur-3xl"
+                />
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-0 left-1/4 size-80 rounded-full bg-amber-400/10 blur-3xl"
                 />
 
-                <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
-                    <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-14">
+                <div className="relative mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8 lg:pt-20">
+                    <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
                         <div className="lg:col-span-6">
-                            <p className="inline-flex items-center gap-2 rounded-full border border-brand-600/20 bg-brand-50 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-brand-700 uppercase dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300">
-                                {t('auth.welcomeLabel')}
+                            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-[11px] font-semibold tracking-[0.14em] text-teal-200 uppercase backdrop-blur-sm">
+                                <Sparkles className="size-3 text-amber-300" />
+                                {t('website.heroBadge')}
                             </p>
 
-                            <h1 className="mt-5 text-4xl font-bold tracking-tight text-charcoal sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12] dark:text-foreground">
-                                {t('auth.welcomeHeadlinePart1')}
+                            <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
+                                {t('website.heroTitleTop')}
                                 <br />
-                                <span className="text-brand-600 dark:text-brand-400">
-                                    {t('auth.welcomeHeadlinePart2')}
+                                <span className="bg-gradient-to-r from-teal-300 to-amber-200 bg-clip-text text-transparent">
+                                    {t('website.heroTitleAccent')}
                                 </span>
                             </h1>
 
-                            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                                {t('auth.welcomeSubtitle')}
+                            <p className="mt-4 max-w-lg text-base leading-relaxed text-teal-100/90 sm:text-lg">
+                                {t('website.heroSubtitle')}
                             </p>
 
                             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                                <Button
-                                    asChild
-                                    size="lg"
-                                    className="h-12 w-full rounded-xl bg-brand-600 px-7 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-700 sm:w-auto"
-                                >
-                                    <Link href={groupsIndex()}>
-                                        {t('auth.browseGroups')}
-                                        <ArrowRight className="size-4" />
-                                    </Link>
-                                </Button>
-
                                 {user ? (
-                                    <Button
-                                        asChild
-                                        size="lg"
-                                        variant="outline"
-                                        className="h-12 w-full rounded-xl border-brand-600/40 bg-white px-7 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800 sm:w-auto dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300 dark:hover:bg-brand-500/10"
-                                    >
-                                        <Link href={dashboard()}>
-                                            {t('auth.goToDashboard')}
-                                        </Link>
-                                    </Button>
+                                    <>
+                                        <Button
+                                            asChild
+                                            size="lg"
+                                            className="h-12 rounded-full bg-white px-7 text-sm font-semibold text-brand-900 shadow-lg hover:bg-teal-50"
+                                        >
+                                            <Link href={joinEqubSetup()}>
+                                                {t(
+                                                    'website.joinEqubSetupAction',
+                                                )}
+                                                <ArrowRight className="size-4" />
+                                            </Link>
+                                        </Button>
+                                        <Button
+                                            asChild
+                                            size="lg"
+                                            variant="outline"
+                                            className="h-12 rounded-full border-white/30 bg-white/10 px-7 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
+                                        >
+                                            <Link href="/my-equb">
+                                                {t('website.myEqubNav')}
+                                            </Link>
+                                        </Button>
+                                    </>
                                 ) : (
-                                    <Button
-                                        asChild
-                                        size="lg"
-                                        variant="outline"
-                                        className="h-12 w-full rounded-xl border-brand-600/40 bg-white px-7 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 hover:text-brand-800 sm:w-auto dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300 dark:hover:bg-brand-500/10"
-                                    >
-                                        <Link href={login()}>
-                                            {t('auth.signIn')}
-                                        </Link>
-                                    </Button>
+                                    <>
+                                        <Button
+                                            asChild
+                                            size="lg"
+                                            className="h-12 rounded-full bg-white px-7 text-sm font-semibold text-brand-900 shadow-lg hover:bg-teal-50"
+                                        >
+                                            <Link
+                                                href={joinEqub.url({
+                                                    query: { tab: 'register' },
+                                                })}
+                                            >
+                                                {t('website.joinEqubAction')}
+                                                <ArrowRight className="size-4" />
+                                            </Link>
+                                        </Button>
+                                        <Button
+                                            asChild
+                                            size="lg"
+                                            variant="outline"
+                                            className="h-12 rounded-full border-white/30 bg-white/10 px-7 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
+                                        >
+                                            <Link href={groupsIndex()}>
+                                                {t('website.heroSecondaryCta')}
+                                            </Link>
+                                        </Button>
+                                    </>
                                 )}
+                            </div>
+
+                            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-5">
+                                {heroHighlights.map(({ icon: Icon, label }) => (
+                                    <div
+                                        key={label}
+                                        className="flex items-center gap-1.5 text-xs font-medium text-teal-100/90"
+                                    >
+                                        <Icon className="size-4 text-amber-300" />
+                                        <span>{label}</span>
+                                    </div>
+                                ))}
                             </div>
                         </div>
 
                         <div className="lg:col-span-6">
-                            <div className="mx-auto max-w-lg overflow-hidden rounded-3xl border border-border/70 bg-white p-3 shadow-sm dark:bg-card">
+                            <div className="mx-auto max-w-md overflow-hidden rounded-[2rem] bg-white p-3 shadow-2xl shadow-black/35 ring-1 ring-white/25 lg:max-w-lg">
                                 <img
                                     src={heroIllustration}
                                     alt="Abren Enedeg Equb community savings"
-                                    className="aspect-[4/3] w-full rounded-2xl object-cover"
+                                    className="aspect-[4/3] w-full rounded-[1.4rem] object-cover"
                                 />
                             </div>
                         </div>
@@ -133,54 +165,17 @@ export default function Welcome() {
                 </div>
             </section>
 
-            {/* Features Section */}
-            <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-                <div className="mx-auto max-w-2xl text-center">
-                    <h2 className="text-2xl font-bold tracking-tight text-charcoal sm:text-3xl dark:text-foreground">
-                        {t('auth.featuresTitle')}
-                    </h2>
-                </div>
+            <StatsStrip stats={stats} />
 
-                <div className="mt-10 grid gap-6 md:grid-cols-3">
-                    {features.map(({ icon: Icon, title, description }) => (
-                        <div
-                            key={title}
-                            className="rounded-2xl border border-border bg-white p-6 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-600/30 hover:shadow-sm dark:bg-card"
-                        >
-                            <div className="inline-flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                                <Icon className="size-5" />
-                            </div>
-                            <h3 className="mt-4 text-base font-semibold text-charcoal dark:text-foreground">
-                                {title}
-                            </h3>
-                            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                                {description}
-                            </p>
-                        </div>
-                    ))}
-                </div>
-            </section>
+            {/* Step 1: Select Equb Type Cards First -> Navigates to Join Page */}
+            <EqubTypeCardsSection
+                isAuthenticated={Boolean(user)}
+                onSelectType={(type) => goToJoinPage(type)}
+            />
 
-            {/* Trust Section */}
-            <section className="border-t border-border/70 bg-white/60 dark:bg-card/40">
-                <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-                    <div className="grid gap-6 sm:grid-cols-3">
-                        {trustIndicators.map(({ icon: Icon, label }) => (
-                            <div
-                                key={label}
-                                className="flex items-center justify-center gap-3 rounded-xl border border-border/70 bg-white px-5 py-4 shadow-2xs dark:bg-card"
-                            >
-                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-400">
-                                    <Icon className="size-4" />
-                                </div>
-                                <span className="text-sm font-semibold text-charcoal dark:text-foreground">
-                                    {label}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
+            <AboutSection showLinkToPage />
+            <ServicesSection />
+            <CtaBanner />
         </>
     );
 }

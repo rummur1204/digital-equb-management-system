@@ -25,7 +25,7 @@ return new class extends Migration
             $table->timestamp('generated_at')->useCurrent();
             $table->timestamps();
 
-            $table->unique(['contribution_period_id', 'equb_membership_id']);
+            $table->unique(['contribution_period_id', 'equb_membership_id'], 'contribution_obligations_period_membership_unique');
             $table->index(['member_profile_id', 'status']);
             $table->index(['equb_membership_id', 'status']);
         });

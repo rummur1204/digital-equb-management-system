@@ -13,7 +13,6 @@ export const auth = {
     signIn: 'Seeni',
     newMember: 'Miseensa haaraa dhaa?',
     registerToJoin: 'Gareewwan Iqubiitti makamuuf galmaa’aa',
-    twoFactor: 'Mirkaneessa Sadarkaa Lammaffaa',
     securityNotice: 'Gahee hojii fi galmee odiitiin eegamaadha',
     roles: 'Gahee Hojii fi Hayyama',
     audit: 'Galmee Odiitii Sirnaa',
@@ -131,18 +130,4 @@ export const auth = {
         'Geessituun mirkaneessaa haaraan gara teessoo imeelii keessaniitti ergameera.',
     resendVerificationEmail: 'Imeelii mirkaneessaa irra deebi’ii ergi',
     logOut: 'Ba’i',
-
-    // Two Factor Challenge
-    twoFactorHeadTitle: 'Mirkaneessa sadarkaa lammaffaa',
-    recoveryCodeTitle: 'Koodii deebisuu',
-    recoveryCodeDescription:
-        'Mee koodiiwwan deebisuu yeroo muddamaa keessan keessaa tokko galchuun seenuu herrega keessanii mirkaneessaa.',
-    loginUsingAuthCode: 'koodii mirkaneessaa fayyadamuun seeni',
-    authCodeTitle: 'Koodii mirkaneessaa',
-    authCodeDescription:
-        'Koodii mirkaneessaa appii mirkaneessituu keessaniin kenname galchaa.',
-    loginUsingRecoveryCode: 'koodii deebisuu fayyadamuun seeni',
-    enterRecoveryCode: 'Koodii deebisuu galchi',
-    continueButton: 'Itti fufi',
-    orYouCan: 'yookiin ni dandeessu ',
 };

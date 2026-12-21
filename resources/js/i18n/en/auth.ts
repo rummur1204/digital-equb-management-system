@@ -12,7 +12,6 @@ export const auth = {
     signIn: 'Log in',
     newMember: 'New member?',
     registerToJoin: 'Register to join Equb groups',
-    twoFactor: 'Two-Factor Authentication',
     securityNotice: 'Protected by role-based access control and audit logging',
     roles: 'Roles & Permissions',
     audit: 'System Audit Logs',
@@ -128,18 +127,4 @@ export const auth = {
         'A new verification link has been sent to your email address.',
     resendVerificationEmail: 'Resend verification email',
     logOut: 'Log out',
-
-    // Two Factor Challenge
-    twoFactorHeadTitle: 'Two-factor authentication',
-    recoveryCodeTitle: 'Recovery code',
-    recoveryCodeDescription:
-        'Please confirm access to your account by entering one of your emergency recovery codes.',
-    loginUsingAuthCode: 'login using an authentication code',
-    authCodeTitle: 'Authentication code',
-    authCodeDescription:
-        'Enter the authentication code provided by your authenticator application.',
-    loginUsingRecoveryCode: 'login using a recovery code',
-    enterRecoveryCode: 'Enter recovery code',
-    continueButton: 'Continue',
-    orYouCan: 'or you can ',
 };

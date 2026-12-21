@@ -29,6 +29,7 @@ export type ContributionFrequency =
 export type RotationMethod = 'predetermined' | 'lottery' | 'committee';
 export type InitialDepositTreatment = 'retained';
 export type GroupVisibility = 'public' | 'private' | 'invite_only';
+export type EqubTypeOption = 'item' | 'company' | 'work_type' | 'custom';
 export type MembershipMode = 'approval_required' | 'auto_admit';
 export type PayoutCommencementRule =
     | 'deposit_completion_and_date'
@@ -188,6 +189,8 @@ export type EqubGroup = {
     group_code: string;
     description: string | null;
     category: string | null;
+    equb_type?: 'item' | 'company' | 'work_type' | 'custom' | null;
+    equb_subtype?: string | null;
     location: string | null;
     visibility: GroupVisibility;
     invite_code: string | null;
@@ -198,6 +201,13 @@ export type EqubGroup = {
     closed_at: string | null;
     settlement_snapshot: Record<string, unknown> | null;
     max_members: number;
+    duration_value?: number | null;
+    duration_unit?: 'days' | 'weeks' | 'months' | 'rounds' | null;
+    leader_name?: string | null;
+    leader_phone?: string | null;
+    leader_title?: string | null;
+    leader_address?: string | null;
+    leader_id_number?: string | null;
     created_at: string;
     updated_at: string;
     created_by?: { id: number; name: string } | null;

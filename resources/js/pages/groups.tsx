@@ -26,6 +26,7 @@ import { EmptyState } from '@/components/empty-state';
 import { MembershipActions } from '@/components/group-management-panels';
 import InputError from '@/components/input-error';
 import { formatEtb } from '@/components/money';
+import { RulesAgreementModal } from '@/components/public/rules-agreement-modal';
 import { PageContainer } from '@/components/page-container';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
@@ -1993,6 +1994,7 @@ function GroupsShowView({
               : rule.expected_members)
         : null;
     const [joining, setJoining] = useState(false);
+    const [rulesModalOpen, setRulesModalOpen] = useState(false);
     const [joinError, setJoinError] = useState<string | null>(null);
     const baseContribution = Number(rule?.contribution_amount ?? 0);
     const [preferredAmount, setPreferredAmount] = useState(
@@ -2002,17 +2004,25 @@ function GroupsShowView({
 
     function requestToJoin() {
         setJoinError(null);
+        setRulesModalOpen(true);
+    }
+
+    function confirmRequestToJoin() {
+        setJoinError(null);
         setJoining(true);
         router.post(
             `/groups/${group.id}/join`,
             {
                 preferred_contribution_amount: preferredAmount,
                 schedule_preference: schedulePref || undefined,
+                accepted_rules: true,
             },
             {
                 preserveScroll: true,
+                onSuccess: () => setRulesModalOpen(false),
                 onError: (errors) => {
-                    const message = errors.group ?? errors.preferred_contribution_amount ?? errors.message;
+                    setRulesModalOpen(false);
+                    const message = errors.group ?? errors.preferred_contribution_amount ?? errors.accepted_rules ?? errors.message;
                     setJoinError(
                         typeof message === 'string'
                             ? message
@@ -2026,6 +2036,30 @@ function GroupsShowView({
 
     const ruleRows: Array<[string, ReactNode]> = rule
         ? [
+              ...(group.equb_subtype
+                  ? [
+                        [
+                            'Equb type',
+                            `${group.equb_type ? `${group.equb_type.replace('_', ' ')} · ` : ''}${group.equb_subtype}`,
+                        ] as [string, ReactNode],
+                    ]
+                  : []),
+              ...(group.duration_value && group.duration_unit
+                  ? [
+                        [
+                            'Duration',
+                            `${group.duration_value} ${group.duration_unit}`,
+                        ] as [string, ReactNode],
+                    ]
+                  : []),
+              ...(group.leader_name
+                  ? [
+                        [
+                            'Equb leader',
+                            `${group.leader_name}${group.leader_title ? ` (${group.leader_title})` : ''}${group.leader_phone ? ` · ${group.leader_phone}` : ''}`,
+                        ] as [string, ReactNode],
+                    ]
+                  : []),
               [
                   'Contribution flexibility',
                   'Any preferred amount per round (partial, full, or multiple)',
@@ -2106,8 +2140,8 @@ function GroupsShowView({
 
                             {!canManage && !isAuthenticated && (
                                 <Button asChild size="sm">
-                                    <Link href="/register">
-                                        Register to join
+                                    <Link href="/join-equb">
+                                        {t('website.joinEqubAction')}
                                     </Link>
                                 </Button>
                             )}
@@ -2219,6 +2253,14 @@ function GroupsShowView({
                             )}
                         </>
                     }
+                />
+
+                <RulesAgreementModal
+                    open={rulesModalOpen}
+                    onOpenChange={setRulesModalOpen}
+                    group={group}
+                    submitting={joining}
+                    onConfirm={confirmRequestToJoin}
                 />
 
                 {canGroup('memberships.approve') && (

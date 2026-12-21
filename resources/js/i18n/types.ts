@@ -22,6 +22,7 @@ export type PenaltiesTranslations = typeof import('./en/penalties').penalties;
 export type MembersTranslations = typeof import('./en/members').members;
 export type AuthTranslations = typeof import('./en/auth').auth;
 export type ModulesTranslations = typeof import('./en/modules').modules;
+export type WebsiteTranslations = typeof import('./en/website').website;
 
 export interface TranslationDictionary {
     common: CommonTranslations;
@@ -37,4 +38,5 @@ export interface TranslationDictionary {
     members: MembersTranslations;
     auth: AuthTranslations;
     modules: ModulesTranslations;
+    website: WebsiteTranslations;
 }

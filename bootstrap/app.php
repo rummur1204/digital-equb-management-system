@@ -1,9 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsureAdminPortalAccess;
 use App\Http\Middleware\EnsureGroupAccess;
 use App\Http\Middleware\EnsureGroupPermission;
 use App\Http\Middleware\EnsurePasswordIsChanged;
-use App\Http\Middleware\EnsureTwoFactorIsEnabled;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -27,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
         $middleware->alias([
+            'admin.portal' => EnsureAdminPortalAccess::class,
             'group.access' => EnsureGroupAccess::class,
             'group.permission' => EnsureGroupPermission::class,
             'permission' => PermissionMiddleware::class,
@@ -38,7 +39,6 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             EnsureUserIsActive::class,
             EnsurePasswordIsChanged::class,
-            EnsureTwoFactorIsEnabled::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

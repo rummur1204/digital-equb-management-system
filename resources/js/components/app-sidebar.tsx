@@ -105,6 +105,23 @@ export function AppSidebar() {
     ];
 
     const adminItems: NavItem[] = [
+        ...(canAny(
+            'users.view',
+            'roles.view',
+            'permissions.manage',
+            'settings.view',
+            'audit.view',
+            'members.manage_shares',
+        )
+            ? [
+                  {
+                      title: 'Admin Portal',
+                      href: '/admin',
+                      icon: Shield,
+                      exact: true,
+                  },
+              ]
+            : []),
         ...(can('members.manage_shares')
             ? [
                   {
@@ -191,8 +208,8 @@ export function AppSidebar() {
                             size="sm"
                             className="w-full justify-start text-xs font-medium"
                         >
-                            <Link href="/login">
-                                {t('auth.login', 'Log in')}
+                            <Link href="/join-equb">
+                                {t('website.joinEqubAction')}
                             </Link>
                         </Button>
                     </div>

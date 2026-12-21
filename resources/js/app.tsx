@@ -21,7 +21,7 @@ void createInertiaApp({
         const isGuest = !props.auth?.user;
 
         switch (true) {
-            case name === 'welcome':
+            case name === 'welcome' || name.startsWith('public/'):
                 return PublicLayout;
             // The groups catalogue and public detail pages are shared by
             // guests and signed-in members. Guests get the public chrome;
@@ -30,7 +30,9 @@ void createInertiaApp({
                 (props.view === 'index' || props.view === 'show') &&
                 isGuest:
                 return PublicLayout;
-            case name === 'auth' || name.startsWith('auth/'):
+            case name === 'auth' ||
+                name.startsWith('auth/') ||
+                name === 'admin/login':
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];

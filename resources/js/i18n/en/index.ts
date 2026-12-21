@@ -11,6 +11,7 @@ import { penalties } from './penalties';
 import { members } from './members';
 import { auth } from './auth';
 import { modules } from './modules';
+import { website } from './website';
 
 export const en = {
     common,
@@ -26,4 +27,5 @@ export const en = {
     members,
     auth,
     modules,
+    website,
 };

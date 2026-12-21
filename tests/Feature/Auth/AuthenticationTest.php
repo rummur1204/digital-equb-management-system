@@ -3,9 +3,9 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Fortify\Features;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -32,28 +32,23 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
-    /* @chisel-2fa */
-    public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
+    public function test_privileged_users_access_dashboard_directly_after_login()
     {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+        $this->seed(RolesAndPermissionsSeeder::class);
 
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
+        $user = User::factory()->create();
+        $user->assignRole('super-admin');
 
-        $user = User::factory()->withTwoFactor()->create();
-
-        $response = $this->post(route('login'), [
+        $response = $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
         ]);
 
-        $response->assertRedirect(route('two-factor.login'));
-        $response->assertSessionHas('login.id', $user->id);
-        $this->assertGuest();
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('dashboard', absolute: false));
+
+        $this->get(route('dashboard'))->assertOk();
     }
-    /* @end-chisel-2fa */
 
     public function test_users_can_not_authenticate_with_invalid_password()
     {

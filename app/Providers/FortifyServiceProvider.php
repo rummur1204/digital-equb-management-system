@@ -62,17 +62,39 @@ class FortifyServiceProvider extends ServiceProvider
 
         // Reject credentials for accounts that are not active so a deactivated
         // or suspended user cannot establish a session at all.
+        // Supports both email and Ethiopian phone number (+251 + 9 digits) login.
         Fortify::authenticateUsing(function (Request $request) {
-            $username = $request->input(Fortify::username());
+            $rawIdentifier = $request->input('phone_digits')
+                ? '+251'.$request->input('phone_digits')
+                : $request->input(Fortify::username());
 
-            if (config('fortify.lowercase_usernames') && is_string($username)) {
-                $username = Str::lower($username);
+            if (! is_string($rawIdentifier) || trim($rawIdentifier) === '') {
+                return null;
             }
 
-            $users = User::query()
-                ->where('email', $username)
-                ->where('status', UserStatus::Active)
-                ->get();
+            $identifier = trim($rawIdentifier);
+            $isEmail = str_contains($identifier, '@');
+
+            if ($isEmail) {
+                $lookupEmail = config('fortify.lowercase_usernames')
+                    ? Str::lower($identifier)
+                    : $identifier;
+
+                $users = User::query()
+                    ->where('email', $lookupEmail)
+                    ->where('status', UserStatus::Active)
+                    ->get();
+            } else {
+                $normalizedPhone = User::normalizePhone($identifier);
+                if (! $normalizedPhone) {
+                    return null;
+                }
+
+                $users = User::query()
+                    ->where('phone_normalized', $normalizedPhone)
+                    ->where('status', UserStatus::Active)
+                    ->get();
+            }
 
             foreach ($users as $user) {
                 if (Hash::check($request->input('password'), $user->password)) {
@@ -120,12 +142,6 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
         /* @end-chisel-email-verification */
 
-        /* @chisel-2fa */
-        Fortify::twoFactorChallengeView(fn () => Inertia::render('auth', [
-            'view' => 'two-factor-challenge',
-        ]));
-        /* @end-chisel-2fa */
-
         /* @chisel-password-confirmation */
         Fortify::confirmPasswordView(fn () => Inertia::render('auth', [
             'view' => 'confirm-password',
@@ -138,12 +154,6 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
-        /* @chisel-2fa */
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by($request->session()->get('login.id'));
-        });
-        /* @end-chisel-2fa */
-
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 

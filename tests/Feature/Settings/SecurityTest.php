@@ -15,12 +15,6 @@ class SecurityTest extends TestCase
 
     public function test_security_page_is_displayed()
     {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
         /* @chisel-passkeys */
         Features::passkeys([
             'confirmPassword' => true,
@@ -40,22 +34,16 @@ class SecurityTest extends TestCase
                 ->where('canManagePasskeys', true)
                 ->where('passkeys', [])
                 /* @end-chisel-passkeys */
-                ->where('canManageTwoFactor', true)
-                ->where('twoFactorEnabled', false),
+                ->missing('canManageTwoFactor')
+                ->missing('twoFactorEnabled')
+                ->missing('requiresConfirmation'),
             );
     }
 
     /* @chisel-password-confirmation */
     public function test_security_page_requires_password_confirmation_when_enabled()
     {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
         $user = User::factory()->create();
-
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
 
         $response = $this->actingAs($user)
             ->get(route('security.edit'));
@@ -64,10 +52,8 @@ class SecurityTest extends TestCase
     }
     /* @end-chisel-password-confirmation */
 
-    public function test_security_page_renders_without_two_factor_when_feature_is_disabled()
+    public function test_security_page_renders_without_passkeys_when_feature_is_disabled()
     {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
-
         config(['fortify.features' => []]);
 
         $user = User::factory()->create();
@@ -82,11 +68,8 @@ class SecurityTest extends TestCase
                 ->component('settings/security')
                 /* @chisel-passkeys */
                 ->where('canManagePasskeys', false)
-                ->where('passkeys', [])
+                ->where('passkeys', []),
                 /* @end-chisel-passkeys */
-                ->where('canManageTwoFactor', false)
-                ->missing('twoFactorEnabled')
-                ->missing('requiresConfirmation'),
             );
     }
 

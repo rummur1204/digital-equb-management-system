@@ -12,7 +12,6 @@ export const auth = {
     signIn: 'ግባ',
     newMember: 'አዲስ አባል ነዎት?',
     registerToJoin: 'የእቁብ ቡድኖችን ለመቀላቀል ይመዝገቡ',
-    twoFactor: 'ባለ ሁለት ደረጃ ማረጋገጫ',
     securityNotice: 'ደህንነቱ በሚና ፈቃዶችና ኦዲት ምዝገባ የተጠበቀ ነው',
     roles: 'ሚናዎች እና ፈቃዶች',
     audit: 'የሲስተም ኦዲት መዝገብ',
@@ -121,18 +120,4 @@ export const auth = {
     verificationLinkSent: 'አዲስ የማረጋገጫ አገናኝ ወደ ኢሜይል አድራሻዎ ተልኳል።',
     resendVerificationEmail: 'የማረጋገጫ ኢሜይል እንደገና ላክ',
     logOut: 'ውጣ',
-
-    // Two Factor Challenge
-    twoFactorHeadTitle: 'ባለ ሁለት ደረጃ ማረጋገጫ',
-    recoveryCodeTitle: 'የመልሶ ማግኛ ኮድ',
-    recoveryCodeDescription:
-        'እባክዎ ከአደጋ ጊዜ መልሶ ማግኛ ኮዶችዎ አንዱን በማስገባት የመለያዎን መዳረሻ ያረጋግጡ።',
-    loginUsingAuthCode: 'የማረጋገጫ ኮድ በመጠቀም ይግቡ',
-    authCodeTitle: 'የማረጋገጫ ኮድ',
-    authCodeDescription:
-        'በአረጋጋጭ መተግበሪያዎ (authenticator app) የቀረበውን የማረጋገጫ ኮድ ያስገቡ።',
-    loginUsingRecoveryCode: 'የመልሶ ማግኛ ኮድ በመጠቀም ይግቡ',
-    enterRecoveryCode: 'የመልሶ ማግኛ ኮድ ያስገቡ',
-    continueButton: 'ቀጥል',
-    orYouCan: 'ወይም ',
 };

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminAuthController;
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\MemberShareManagementController;
 use App\Http\Controllers\Admin\PermissionController;
@@ -14,23 +16,37 @@ use App\Http\Controllers\DepositRoundController;
 use App\Http\Controllers\EqubGroupController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\GroupLifecycleController;
+use App\Http\Controllers\JoinEqubController;
 use App\Http\Controllers\LotteryController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MembershipLifecycleController;
 use App\Http\Controllers\MembershipRequestController;
+use App\Http\Controllers\MyEqubController;
 use App\Http\Controllers\PayoutController;
 use App\Http\Controllers\PenaltyController;
+use App\Http\Controllers\PublicWebsiteController;
 use App\Http\Controllers\RefundController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
 
-Route::get('/', function () {
-    if (auth()->check()) {
-        return redirect('/dashboard');
-    }
+Route::get('/', [PublicWebsiteController::class, 'home'])->name('home');
+Route::get('/about', [PublicWebsiteController::class, 'about'])->name('about');
+Route::get('/services', [PublicWebsiteController::class, 'services'])->name('services');
+Route::get('/how-to-start', [PublicWebsiteController::class, 'howToStart'])->name('how-to-start');
 
-    return Inertia::render('welcome');
-})->name('home');
+Route::get('/join-equb', [JoinEqubController::class, 'index'])->name('join-equb');
+Route::post('/join-equb/login', [JoinEqubController::class, 'login'])->name('join-equb.login');
+Route::post('/join-equb/register', [JoinEqubController::class, 'register'])->name('join-equb.register');
+
+Route::middleware(['auth'])->group(function () {
+    Route::get('/join-equb/setup', [JoinEqubController::class, 'setup'])->name('join-equb.setup');
+    Route::post('/join-equb/setup', [JoinEqubController::class, 'storeEqub'])->name('join-equb.store');
+
+    Route::get('/my-equb', [MyEqubController::class, 'index'])->name('my-equb.index');
+    Route::get('/my-equb/{group}', [MyEqubController::class, 'show'])->name('my-equb.show');
+    Route::post('/my-equb/{group}/members', [MyEqubController::class, 'addMember'])->name('my-equb.members.store');
+    Route::post('/my-equb/{group}/memberships/{membership}/pay', [MyEqubController::class, 'recordPayment'])->name('my-equb.memberships.pay');
+    Route::post('/my-equb/{group}/memberships/{membership}/toggle', [MyEqubController::class, 'toggleMemberStatus'])->name('my-equb.memberships.toggle');
+});
 
 // Legacy discovery paths resolve to the single groups catalogue.
 Route::redirect('explore', '/groups');
@@ -207,10 +223,22 @@ Route::middleware(['auth'])->group(function () {
 Route::get('groups', [EqubGroupController::class, 'index'])->name('groups.index');
 Route::get('groups/{group}', [EqubGroupController::class, 'show'])->name('groups.show');
 
-Route::middleware(['auth', 'verified'])
+// Dedicated Admin Portal entry & authentication (isolated under /admin)
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::get('login', [AdminAuthController::class, 'showLogin'])->name('login');
+    Route::post('login', [AdminAuthController::class, 'login'])
+        ->middleware('throttle:6,1')
+        ->name('login.store');
+    Route::post('logout', [AdminAuthController::class, 'logout'])
+        ->middleware('auth')
+        ->name('logout');
+});
+
+Route::middleware(['admin.portal', 'verified'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::get('/', AdminDashboardController::class)->name('dashboard');
         Route::get('users', [UserController::class, 'index'])
             ->middleware('permission:users.view')
             ->name('users.index');

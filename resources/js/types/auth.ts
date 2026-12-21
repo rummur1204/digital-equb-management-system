@@ -8,9 +8,6 @@ export type User = {
     status?: string;
     status_label?: string;
     must_change_password?: boolean;
-    /* @chisel-2fa */
-    two_factor_enabled?: boolean;
-    /* @end-chisel-2fa */
     roles?: string[];
     is_super_admin?: boolean;
     is_auditor?: boolean;
@@ -27,7 +24,6 @@ export type Auth = {
     is_super_admin: boolean;
     is_auditor: boolean;
     must_change_password: boolean;
-    two_factor_enabled: boolean;
 };
 
 export type Organization = {
@@ -45,14 +41,3 @@ export type Passkey = {
     last_used_at_diff: string | null;
 };
 /* @end-chisel-passkeys */
-
-/* @chisel-2fa */
-export type TwoFactorSetupData = {
-    svg: string;
-    url: string;
-};
-
-export type TwoFactorSecretKey = {
-    secretKey: string;
-};
-/* @end-chisel-2fa */

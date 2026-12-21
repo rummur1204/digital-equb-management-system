@@ -11,8 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Force users with a temporary password to rotate it before continuing.
  *
  * Only the security page and the endpoints required to complete the rotation
- * (password update, 2FA enrolment, passkey management, logout) remain
- * reachable, which prevents a redirect loop.
+ * (password update, passkey management, logout) remain reachable, which
+ * prevents a redirect loop.
  */
 class EnsurePasswordIsChanged
 {
@@ -23,7 +23,6 @@ class EnsurePasswordIsChanged
         'settings/security',
         'settings/password',
         'user/*',
-        'two-factor-challenge',
         'reset-password/*',
         'forgot-password',
         'logout',

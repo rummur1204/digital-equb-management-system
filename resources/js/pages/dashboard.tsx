@@ -1,13 +1,11 @@
 import { Head, Link, setLayoutProps } from '@inertiajs/react';
 import {
-    AlertTriangle,
     ArrowRight,
     ArrowUpRight,
     CircleDot,
     Coins,
     Plus,
     ScrollText,
-    ShieldAlert,
     ShieldCheck,
     UserCheck,
     Users,
@@ -77,7 +75,6 @@ type Props = {
         status: string;
         status_label: string;
         last_login_at: string | null;
-        two_factor_enabled: boolean;
     };
 };
 
@@ -120,24 +117,6 @@ export default function Dashboard({
 
     const canViewGroups = can('groups.view');
     const canViewMembers = can('members.view');
-
-    const attentionItems: Array<{
-        key: string;
-        title: string;
-        href: string;
-        actionLabel: string;
-        tone: 'warning' | 'danger';
-    }> = [];
-
-    if (!account.two_factor_enabled) {
-        attentionItems.push({
-            key: 'two-factor',
-            title: 'Two-factor authentication is not enabled',
-            href: '/settings/security',
-            actionLabel: 'Review security',
-            tone: 'warning',
-        });
-    }
 
     return (
         <>
@@ -183,69 +162,6 @@ export default function Dashboard({
                             </Link>
                         </Button>
                     </div>
-                </section>
-
-                {/* Needs attention */}
-                <section aria-labelledby="needs-attention-heading">
-                    <div className="mb-3 flex items-center justify-between">
-                        <h2
-                            id="needs-attention-heading"
-                            className="text-sm font-semibold text-foreground"
-                        >
-                            Needs attention
-                        </h2>
-                    </div>
-                    {(canManageGroups || canViewMembers) &&
-                    attentionItems.length > 0 ? (
-                        <div className="grid gap-3 lg:grid-cols-2">
-                            {attentionItems.map((item) => (
-                                <div
-                                    key={item.key}
-                                    className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-4 shadow-xs sm:flex-row sm:items-start sm:justify-between"
-                                >
-                                    <div className="flex min-w-0 items-start gap-3">
-                                        <div
-                                            className={
-                                                item.tone === 'danger'
-                                                    ? 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700 ring-1 ring-red-100 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-500/20'
-                                                    : 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-800 ring-1 ring-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20'
-                                            }
-                                        >
-                                            {item.tone === 'danger' ? (
-                                                <ShieldAlert className="size-5" />
-                                            ) : (
-                                                <AlertTriangle className="size-5" />
-                                            )}
-                                        </div>
-                                        <p className="text-sm font-medium text-foreground">
-                                            {item.title}
-                                        </p>
-                                    </div>
-                                    <Button
-                                        asChild
-                                        variant="outline"
-                                        size="sm"
-                                        className="shrink-0"
-                                    >
-                                        <Link href={item.href}>
-                                            {item.actionLabel}
-                                            <ArrowRight className="size-3.5" />
-                                        </Link>
-                                    </Button>
-                                </div>
-                            ))}
-                        </div>
-                    ) : canManageGroups || canViewMembers ? (
-                        <div className="rounded-2xl border border-border/70 bg-card px-5 py-4 text-sm text-muted-foreground shadow-xs">
-                            <div className="flex items-center gap-2">
-                                <ShieldCheck className="size-4 text-brand-600" />
-                                <span>
-                                    No immediate attention items from your
-                                    current workspace data.
-                                </span>
-                            </div>
-                        </div>
-                    ) : null}
                 </section>
 
                 {/* Metrics are operational context for staff only. */}

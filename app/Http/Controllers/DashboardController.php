@@ -139,7 +139,6 @@ class DashboardController extends Controller
                 'status' => $user->status->value,
                 'status_label' => $user->status->label(),
                 'last_login_at' => $user->last_login_at?->toIso8601String(),
-                'two_factor_enabled' => $user->two_factor_confirmed_at !== null,
             ],
         ]);
     }

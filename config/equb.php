@@ -37,23 +37,9 @@ return [
     |--------------------------------------------------------------------------
     | Security policy
     |--------------------------------------------------------------------------
-    |
-    | Privileged staff must confirm two-factor authentication before using the
-    | application. Set `EQUB_REQUIRE_TWO_FACTOR=false` only for local testing.
-    |
     */
 
     'security' => [
-        'require_two_factor' => env('EQUB_REQUIRE_TWO_FACTOR', true),
-
-        'two_factor_roles' => [
-            'super-admin',
-            'admin',
-            'organizer',
-            'treasurer',
-            'auditor',
-        ],
-
         'password_confirmation_timeout' => env('EQUB_PASSWORD_CONFIRM_TIMEOUT', 10800),
     ],
 

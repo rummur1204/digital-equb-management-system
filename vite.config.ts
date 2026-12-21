@@ -7,7 +7,7 @@ import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
     plugins: lazyPlugins(() => [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
@@ -20,9 +20,13 @@ export default defineConfig({
         }),
         inertia(),
         react(),
-        babel({
-            presets: [reactCompilerPreset()],
-        }),
+        ...(command === 'build'
+            ? [
+                  babel({
+                      presets: [reactCompilerPreset()],
+                  }),
+              ]
+            : []),
         tailwindcss(),
         wayfinder({
             formVariants: true,
@@ -78,4 +82,4 @@ export default defineConfig({
             stylesheet: 'resources/css/app.css',
         },
     },
-});
+}));

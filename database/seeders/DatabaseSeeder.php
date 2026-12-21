@@ -22,6 +22,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RolesAndPermissionsSeeder::class,
+            DemoEqubSeeder::class,
         ]);
 
         // Default Super Administrator for development login

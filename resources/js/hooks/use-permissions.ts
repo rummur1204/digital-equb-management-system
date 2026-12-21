@@ -19,7 +19,6 @@ export function usePermissions() {
         isSuperAdmin: auth.is_super_admin,
         isAuditor: auth.is_auditor,
         mustChangePassword: auth.must_change_password,
-        twoFactorEnabled: auth.two_factor_enabled,
         can,
         canAny: (...permissions: string[]): boolean =>
             auth.is_super_admin ||
